@@ -1,7 +1,7 @@
 "use client";
 
 import type { EntryInputParsed } from "@/app/(dashboard)/_lib/schema";
-import { api } from "@/utils/fetcher";
+import { api, HttpError } from "@/utils/fetcher";
 
 export const entryKeys = {
   list: "/api/entries" as const,
@@ -11,9 +11,19 @@ export const entryKeys = {
 
 export async function createEntryAction(input: EntryInputParsed) {
   const payload = { ...input, memo: input.memo?.trim() || undefined };
-  return api.post(entryKeys.list, { json: payload }).json();
+  try {
+    return await api.post(entryKeys.list, { json: payload }).json();
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    throw new HttpError("保存に失敗しました", 500, undefined, err);
+  }
 }
 
 export async function deleteEntryAction(id: string) {
-  return api.delete(entryKeys.detail(id)).json();
+  try {
+    await api.delete(entryKeys.detail(id));
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    throw new HttpError("削除に失敗しました", 500, undefined, err);
+  }
 }

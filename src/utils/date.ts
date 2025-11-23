@@ -1,10 +1,12 @@
-import { format, parseISO } from "date-fns";
+import dayjs from "dayjs";
+import ja from "dayjs/locale/ja";
 
-export function formatDateDisplay(value: string, pattern = "yyyy/MM/dd"): string {
-  if (!value) return "";
-  try {
-    return format(parseISO(value), pattern);
-  } catch {
-    return value;
+dayjs.locale(ja);
+
+export function formatDateDisplay(date?: string | Date | null, pattern = "YYYY/MM/DD") {
+  const parsed = dayjs(date);
+  if (!parsed.isValid()) {
+    return "";
   }
+  return parsed.format(pattern);
 }

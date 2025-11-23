@@ -1,53 +1,56 @@
 import ky from "ky";
 
-type ApiError = {
+type ErrorBody = {
+  message?: string;
   code?: string;
-  message: string;
   details?: unknown;
+  fieldErrors?: Record<string, string[]>;
 };
 
 export class HttpError extends Error {
-  status: number;
-  code?: string;
-  details?: unknown;
-  constructor(message: string, status: number, code?: string, details?: unknown) {
+  constructor(
+    message: string,
+    public status: number,
+    public code?: string,
+    public details?: unknown,
+  ) {
     super(message);
-    this.status = status;
-    this.code = code;
-    this.details = details;
+    this.name = "HttpError";
   }
 }
 
+const parseError = async (response: Response) => {
+  try {
+    const json = (await response.json()) as { error?: ErrorBody } | ErrorBody;
+    const payload = ("error" in json && json.error ? json.error : json) as ErrorBody;
+    return payload;
+  } catch {
+    return null;
+  }
+};
+
 export const api = ky.create({
-  timeout: 10_000,
+  credentials: "same-origin",
+  headers: { "Content-Type": "application/json" },
+  timeout: 15000,
   hooks: {
-    beforeError: [
-      async (error) => {
-        const { response } = error;
-        let payload: ApiError | null = null;
-        try {
-          payload = (await response?.clone()?.json())?.error ?? null;
-        } catch {
-          // ignore
-        }
-        const message =
-          payload?.message ||
-          (await response
-            ?.clone()
-            ?.text()
-            .catch(() => null)) ||
-          response?.statusText ||
-          "Network error";
-        const wrapped = new HttpError(
-          message,
-          response?.status ?? 500,
-          payload?.code,
-          payload?.details,
-        );
-        throw wrapped;
-      },
-    ],
+    afterResponse: [async (_request, _options, response) => {
+      if (response.ok) return response;
+      const payload = await parseError(response.clone());
+      const message = payload?.message ?? response.statusText;
+      throw new HttpError(message, response.status, payload?.code, payload ?? undefined);
+    }],
   },
 });
 
-export const fetcher = <T>(input: string) => api.get(input).json<T>();
+export async function fetcher<T>(url: string): Promise<T> {
+  return api.get(url).json<T>();
+}
+
+export async function postJson<TReq extends object, TRes>(url: string, body: TReq): Promise<TRes> {
+  return api.post(url, { json: body }).json<TRes>();
+}
+
+export async function del(url: string): Promise<void> {
+  await api.delete(url);
+}
