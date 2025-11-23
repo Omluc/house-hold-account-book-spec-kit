@@ -8,7 +8,7 @@ const useExternalServer = process.env.E2E_USE_EXTERNAL_SERVER === "1";
 const webServer = useExternalServer
   ? undefined
   : {
-      command: `npm run build && npm run start -- --hostname ${HOST} --port ${PORT}`,
+      command: `pnpm run build && pnpm run start -- --hostname ${HOST} --port ${PORT}`,
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
