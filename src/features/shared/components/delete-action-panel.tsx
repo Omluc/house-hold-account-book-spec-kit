@@ -23,16 +23,17 @@ export function DeleteActionPanel({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-      <div className="space-y-0.5">
+    <div className="flex flex-col gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-0.5 leading-relaxed">
         <p className="font-semibold">{title}</p>
         {description ? <p className="text-xs text-rose-600">{description}</p> : null}
       </div>
       <Button
         type="button"
         onClick={() => setOpen(true)}
-        className="bg-rose-600 hover:bg-rose-700 focus-visible:outline-rose-500"
+        variant="destructive"
         size="sm"
+        className="self-start sm:self-center"
       >
         {confirmLabel}
       </Button>
