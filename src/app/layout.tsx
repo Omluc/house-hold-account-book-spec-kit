@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_JP, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { GlobalHeader } from "@/components/global-header";
-import { ToastProvider } from "@/components/ui/toast";
+import { Toaster } from "sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,7 +42,8 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${notoSansJp.variable} ${spaceGrotesk.variable} antialiased`}
       >
         <GlobalHeader />
-        <ToastProvider>{children}</ToastProvider>
+        {children}
+        <Toaster richColors position="bottom-left" closeButton />
       </body>
     </html>
   );

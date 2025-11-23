@@ -41,7 +41,7 @@ export function StatCard({ label, value, tone }: Props) {
       <div
         className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${toneStyle.gradient} opacity-80`}
       />
-      <div className="relative flex items-center justify-between p-4">
+      <div className="relative flex items-center justify-between gap-4 p-4">
         <div className="space-y-1">
           <p className="text-sm font-semibold text-slate-700">{label}</p>
           <p className={`text-2xl font-semibold tabular-nums ${toneStyle.text}`}>
@@ -49,7 +49,7 @@ export function StatCard({ label, value, tone }: Props) {
           </p>
         </div>
         <span
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-full ${toneStyle.chip} shadow-sm`}
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${toneStyle.chip} shadow-sm self-center`}
         >
           <Icon size={18} />
         </span>

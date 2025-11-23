@@ -9,14 +9,13 @@ import { deleteEntryAction, entryKeys } from "@/app/(dashboard)/_actions/entries
 import type { Entry } from "@/app/(dashboard)/_types/entry";
 import { AppHeader } from "@/components/app-header";
 import { PageShell } from "@/components/page-shell";
-import { useToast } from "@/components/ui/toast";
 import { DeleteActionPanel, Skeleton } from "@/features/shared/components";
 import { fetcher, HttpError } from "@/utils/fetcher";
+import { toast } from "sonner";
 
 export default function EntryDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { push } = useToast();
 
   const id = params?.id;
   const { data, error, isLoading } = useSWR<Entry>(id ? entryKeys.detail(id) : null, fetcher);
@@ -27,11 +26,11 @@ export default function EntryDetailPage() {
     try {
       await deleteEntryAction(id);
       await mutate(entryKeys.list);
-      push({ variant: "success", message: "削除しました" });
+      toast.success("削除しました");
       router.push("/history");
     } catch (err) {
       const message = err instanceof HttpError ? err.message : "削除に失敗しました";
-      push({ variant: "error", message });
+      toast.error(message);
     }
   };
 
@@ -115,33 +114,27 @@ export default function EntryDetailPage() {
           }
         />
 
-        <dl className="mt-6 space-y-3 text-sm text-zinc-700">
-          <div className="flex justify-between">
-            <dt className="text-zinc-500">金額</dt>
-            <dd className="font-semibold tabular-nums">
-              {entry.amount.toLocaleString("ja-JP", { style: "currency", currency: "JPY" })}
-            </dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-zinc-500">日付</dt>
-            <dd>{entry.date}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-zinc-500">メモ</dt>
-            <dd className="text-right">{entry.memo || "—"}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-zinc-500">作成日時</dt>
-            <dd>{format(new Date(entry.createdAt), "yyyy/MM/dd HH:mm", { locale: ja })}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-zinc-500">更新日時</dt>
-            <dd>{format(new Date(entry.updatedAt), "yyyy/MM/dd HH:mm", { locale: ja })}</dd>
-          </div>
+        <dl className="mt-6 grid grid-cols-[auto,1fr] items-start gap-x-6 gap-y-3 text-sm text-zinc-700">
+          <dt className="text-zinc-500">金額</dt>
+          <dd className="text-right font-semibold tabular-nums">
+            {entry.amount.toLocaleString("ja-JP", { style: "currency", currency: "JPY" })}
+          </dd>
+          <dt className="text-zinc-500">日付</dt>
+          <dd className="text-right">{entry.date}</dd>
+          <dt className="text-zinc-500">メモ</dt>
+          <dd className="text-right">{entry.memo || "—"}</dd>
+          <dt className="text-zinc-500">作成日時</dt>
+          <dd className="text-right">
+            {format(new Date(entry.createdAt), "yyyy/MM/dd HH:mm", { locale: ja })}
+          </dd>
+          <dt className="text-zinc-500">更新日時</dt>
+          <dd className="text-right">
+            {format(new Date(entry.updatedAt), "yyyy/MM/dd HH:mm", { locale: ja })}
+          </dd>
         </dl>
 
-        <div className="mt-6 flex flex-col gap-3">
-          <div className="flex flex-wrap gap-4">
+        <div className="mt-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Link href="/history" className="text-sm text-blue-600 hover:text-blue-700">
               一覧へ戻る
             </Link>

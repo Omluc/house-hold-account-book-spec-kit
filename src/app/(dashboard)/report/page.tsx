@@ -61,7 +61,7 @@ export default function ReportPage() {
 
   return (
     <PageShell maxWidthClassName="max-w-5xl">
-      <AppHeader eyebrow="レポート" title="レポート" subtitle="収支の推移をまとめて確認" />
+      <AppHeader eyebrow="レポート" title="レポート" subtitle="収支の推移を一覧で見る" />
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -84,7 +84,7 @@ export default function ReportPage() {
         <CardHeader className="flex items-center justify-between">
           <div>
             <CardTitle>月次推移</CardTitle>
-            <CardDescription>直近12か月の収入・支出推移</CardDescription>
+            <CardDescription>直近12か月の収入・支出</CardDescription>
           </div>
           <span className="text-xs text-zinc-500">単位: 円</span>
         </CardHeader>
@@ -93,7 +93,7 @@ export default function ReportPage() {
             <Skeleton className="h-[320px] rounded-lg bg-zinc-100" />
           ) : !hasData ? (
             <div className="rounded-lg border border-dashed border-zinc-200 bg-zinc-50 p-6 text-sm text-zinc-600">
-              まだレポートを作成できるデータがありません。記録を追加するとここに推移が表示されます。
+              レポートに必要な記録がまだありません。追加するとここに推移が出ます。
             </div>
           ) : (
             <>
@@ -151,8 +151,8 @@ export default function ReportPage() {
       {monthly.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">月次サマリ一覧</CardTitle>
-            <CardDescription>月ごとの収支をテーブルで確認</CardDescription>
+            <CardTitle className="text-base">月次サマリ</CardTitle>
+            <CardDescription>月ごとの収支一覧</CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="min-w-full divide-y divide-zinc-100 text-sm">

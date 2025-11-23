@@ -3,16 +3,15 @@
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import useSWR, { mutate } from "swr";
 import { deleteEntryAction, entryKeys } from "@/app/(dashboard)/_actions/entries";
 import type { Entry } from "@/app/(dashboard)/_types/entry";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useToast } from "@/components/ui/toast";
-import { Skeleton } from "@/features/shared/components";
+import { DeleteConfirmButton, Skeleton } from "@/features/shared/components";
 import { formatDateDisplay } from "@/utils/date";
 import { fetcher, HttpError } from "@/utils/fetcher";
+import { toast } from "sonner";
 
 type Props = {
   entryId: string;
@@ -21,9 +20,7 @@ type Props = {
 };
 
 export function DetailModal({ entryId, onClose, onDeleted }: Props) {
-  const { push } = useToast();
   const { data, error, isLoading } = useSWR<Entry>(entryKeys.detail(entryId), fetcher);
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -37,12 +34,12 @@ export function DetailModal({ entryId, onClose, onDeleted }: Props) {
     try {
       await deleteEntryAction(entryId);
       await Promise.all([mutate(entryKeys.list), mutate(entryKeys.paginated(0, 50))]);
-      push({ variant: "success", message: "削除しました" });
+      toast.success("削除しました");
       onClose();
       onDeleted?.();
     } catch (err) {
       const message = err instanceof HttpError ? err.message : "削除に失敗しました";
-      push({ variant: "error", message });
+      toast.error(message);
     }
   };
 
@@ -119,30 +116,15 @@ export function DetailModal({ entryId, onClose, onDeleted }: Props) {
           <Button variant="ghost" size="sm" onClick={onClose}>
             閉じる
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="border-rose-100 text-rose-700 hover:border-rose-200 hover:bg-rose-50"
-            onClick={() => setConfirmOpen(true)}
+          <DeleteConfirmButton
+            label="削除する"
+            description="削除すると元に戻せません。"
+            confirmLabel="削除する"
             disabled={isLoading || !!error}
-          >
-            削除する
-          </Button>
+            onConfirm={handleDelete}
+          />
         </div>
       </div>
-
-      <ConfirmDialog
-        open={confirmOpen}
-        title="この記録を削除しますか？"
-        description="削除すると元に戻せません。"
-        confirmLabel="削除する"
-        confirmTone="danger"
-        onCancel={() => setConfirmOpen(false)}
-        onConfirm={async () => {
-          await handleDelete();
-          setConfirmOpen(false);
-        }}
-      />
     </div>
   );
 }

@@ -1,19 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import type { Entry } from "@/app/(dashboard)/_types/entry";
 import { formatDateDisplay } from "@/utils/date";
 
 type Props = {
   entry: Entry;
-  onDetail: () => void;
 };
 
-export function HistoryEntryRow({ entry, onDetail }: Props) {
+export function HistoryEntryRow({ entry }: Props) {
   return (
     <li className="group flex flex-col gap-2 rounded-2xl border border-slate-100 bg-white/90 px-4 py-3 shadow-sm ring-1 ring-transparent transition hover:-translate-y-0.5 hover:border-sky-100 hover:bg-slate-50 hover:shadow-lg hover:ring-slate-100 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <button
-        type="button"
-        onClick={onDetail}
+      <Link
+        href={`/history/${entry.id}`}
         className="flex flex-1 items-center gap-3 rounded-xl p-2 text-left outline-none transition sm:gap-3 focus-visible:bg-slate-100 focus-visible:ring-2 focus-visible:ring-sky-300"
       >
         <span
@@ -36,7 +35,7 @@ export function HistoryEntryRow({ entry, onDetail }: Props) {
             {formatDateDisplay(entry.date)}
           </span>
         </div>
-      </button>
+      </Link>
     </li>
   );
 }

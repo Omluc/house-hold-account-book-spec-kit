@@ -10,6 +10,8 @@ interface AppHeaderProps {
   actions?: ReactNode;
   titleClassName?: string;
   actionsClassName?: string;
+  className?: string;
+  padded?: boolean;
 }
 
 export function AppHeader({
@@ -19,9 +21,17 @@ export function AppHeader({
   actions,
   titleClassName = "text-3xl",
   actionsClassName,
+  className,
+  padded = false,
 }: AppHeaderProps) {
   return (
-    <div className="relative mx-auto flex w-full max-w-screen-2xl flex-col gap-3 px-5 py-6 sm:px-8 sm:py-7">
+    <div
+      className={cn(
+        "relative flex w-full flex-col gap-3 py-6 sm:py-7",
+        padded && "mx-auto max-w-screen-2xl px-5 sm:px-8",
+        className,
+      )}
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           {eyebrow ? (

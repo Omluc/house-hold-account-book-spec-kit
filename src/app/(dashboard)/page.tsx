@@ -2,11 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { Check, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { DefaultValues, SubmitHandler } from "react-hook-form";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import useSWR, { mutate } from "swr";
 import type { z } from "zod";
 import { createEntryAction, entryKeys } from "@/app/(dashboard)/_actions/entries";
@@ -17,8 +18,9 @@ import { AppHeader } from "@/components/app-header";
 import { PageShell } from "@/components/page-shell";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useToast } from "@/components/ui/toast";
 import { StatCard } from "@/features/dashboard/components/stat-card";
+import { SectionCard } from "@/features/shared/components/section-card";
+import { cn } from "@/utils/cn";
 import { formatDateDisplay } from "@/utils/date";
 import { fetcher, HttpError } from "@/utils/fetcher";
 
@@ -51,7 +53,6 @@ export default function Home() {
     );
   }, [entries, todayKey]);
   const [formError, setFormError] = useState<string | null>(null);
-  const { push } = useToast();
   const {
     register,
     handleSubmit,
@@ -77,7 +78,7 @@ export default function Home() {
       await createEntryAction(parsed);
       await mutate(entryKeys.list);
       reset(defaultValues);
-      push({ variant: "success", message: "保存しました" });
+      toast.success("保存しました");
     } catch (err) {
       if (err instanceof HttpError) {
         const fieldErrors = (err.details as { fieldErrors?: Record<string, string[]> } | undefined)
@@ -96,7 +97,7 @@ export default function Home() {
           ? err.message
           : "保存に失敗しました。接続設定とDBを確認してください。";
       setFormError(message);
-      push({ variant: "error", message });
+      toast.error(message);
     }
   };
 
@@ -105,12 +106,92 @@ export default function Home() {
 
   const quickAmounts = currentType === "income" ? [5000, 10000, 50000] : [500, 1000, 3000, 5000];
 
+  const totalCount = data?.total ?? entries.length;
+  const badgeText =
+    entries.length < (data?.total ?? 0) ? `${totalCount} 件（最新${entries.length}件）` : `${totalCount} 件`;
+
+  let recentContentClassName: string | undefined;
+  let recentContent: ReactNode;
+
+  if (isLoading) {
+    recentContentClassName = "space-y-3";
+    recentContent = (
+      [1, 2, 3].map((i) => (
+          <div key={i} className="h-14 animate-pulse rounded-lg bg-zinc-100" />
+        ))
+    );
+  } else if (error) {
+    recentContentClassName = "flex items-start gap-2 text-sm text-rose-700";
+    recentContent = (
+      <>
+        <span className="mt-0.5">⚠️</span>
+        <div>
+          <p>データの取得に失敗しました。リロードして再試行してください。</p>
+        </div>
+      </>
+    );
+  } else if (entries.length === 0) {
+    recentContent = (
+      <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-zinc-200 bg-zinc-50 p-4">
+        <p className="text-sm text-zinc-600">まだ記録がありません。最初の1件を追加してみましょう。</p>
+        <Link href="#add-form" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+          記録を追加する
+        </Link>
+      </div>
+    );
+  } else {
+    recentContent = (
+      <ul className="relative space-y-3">
+        <div className="pointer-events-none absolute left-[10px] top-4 bottom-4 w-px bg-gradient-to-b from-sky-200 via-slate-200 to-transparent" />
+        {entries.map((entry) => (
+          <li
+            key={entry.id}
+            className="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Link
+                href={`/history/${entry.id}`}
+                className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-4"
+              >
+                <span
+                  className={`inline-flex min-w-[64px] justify-center rounded-full px-3 py-1 text-sm font-semibold ${
+                    entry.type === "income"
+                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
+                      : "bg-rose-50 text-rose-700 ring-1 ring-rose-100"
+                  }`}
+                >
+                  {entry.type === "income" ? "収入" : "支出"}
+                </span>
+                <div className="space-y-2">
+                  <p className="text-lg font-semibold tabular-nums text-slate-900">
+                    {entry.amount.toLocaleString("ja-JP", {
+                      style: "currency",
+                      currency: "JPY",
+                    })}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
+                    <span className="rounded-full bg-zinc-100 px-2.5 py-1 font-semibold ring-1 ring-zinc-200">
+                      日付 {formatDateDisplay(entry.date)}
+                    </span>
+                    <span className="max-w-[240px] truncate rounded-full bg-zinc-100 px-2.5 py-1 font-semibold ring-1 ring-zinc-200">
+                      メモ {entry.memo || "なし"}
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <PageShell maxWidthClassName="max-w-5xl">
       <AppHeader
         eyebrow="家計ダッシュボード"
         title="家計ダッシュボード"
-        subtitle="毎日の収支をさっと記録して、すぐに把握"
+        subtitle="毎日の収支をすばやく記録し、いまの残高感をつかむ"
         actionsClassName="gap-2"
         actions={
           <ButtonLink href="/history" variant="secondary" size="sm" className="shadow-sm">
@@ -120,8 +201,8 @@ export default function Home() {
       />
 
       <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-        <Sparkles size={16} className="text-amber-500" />
-        今日 {format(new Date(), "M月d日")} のサマリ
+        <Sparkles size={16} className="text-amber-500" aria-hidden />
+        <span className="whitespace-nowrap">{`今日${format(new Date(), "M月d日")}のサマリ`}</span>
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2">
@@ -134,13 +215,8 @@ export default function Home() {
           <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="text-lg">記録を追加</CardTitle>
-              <CardDescription>
-                直感的なボタンと自動カンマ整形で、入力の手間を最小限に。
-              </CardDescription>
+              <CardDescription>シンプル入力で収支をすぐ登録できます。</CardDescription>
             </div>
-            <span className="hidden text-xs font-medium text-slate-500 sm:inline">
-              入力後は右上のトーストで保存結果を確認できます
-            </span>
           </CardHeader>
           <CardContent>
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit(onSubmit)}>
@@ -181,11 +257,6 @@ export default function Home() {
                               : "bg-white text-zinc-600 hover:bg-zinc-100")
                           }
                         >
-                          {field.value === opt.value ? (
-                            <Check size={14} />
-                          ) : (
-                            <span className="h-2 w-2 rounded-full bg-zinc-300" />
-                          )}
                           <span
                             className={`h-2 w-2 rounded-full ${
                               opt.tone === "rose" ? "bg-rose-500" : "bg-emerald-500"
@@ -251,112 +322,46 @@ export default function Home() {
                   placeholder="昼食、給料、交通など"
                 />
               </div>
-              <div className="flex justify-end sm:col-span-2">
-                {formError && <p className="mr-auto text-sm text-rose-600">{formError}</p>}
-                {!hasAmount && !isSubmitting && !formError && (
-                  <p className="mr-auto text-xs text-slate-500">金額を入力すると保存できます</p>
-                )}
-                <Button
-                  type="submit"
-                  disabled={isSubmitting || !hasAmount}
-                  variant="primary"
-                  size="md"
-                  className="px-5"
-                >
-                  {isSubmitting && (
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <div className="sm:col-span-2">
+                <div
+                  className={cn(
+                    "flex w-full flex-col gap-2 sm:flex-row sm:items-center",
+                    formError || (!hasAmount && !isSubmitting)
+                      ? "sm:justify-between"
+                      : "sm:justify-end",
                   )}
-                  追加する
-                </Button>
+                >
+                  {formError && <p className="text-sm text-rose-600">{formError}</p>}
+
+                  <div className="flex sm:justify-end w-full">
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting || !hasAmount}
+                      variant="primary"
+                      size="md"
+                      className="min-w-[136px] px-5 sm:ml-auto"
+                    >
+                      {isSubmitting && (
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      )}
+                      追加する
+                    </Button>
+                  </div>
+                </div>
               </div>
             </form>
           </CardContent>
         </Card>
       </section>
 
-      <Card>
-        <CardHeader className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-lg">最近の記録</CardTitle>
-            <CardDescription>直近の記録を時系列でさっと確認できます。</CardDescription>
-          </div>
-          <p className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-            {data?.total ?? entries.length} 件
-            {entries.length < (data?.total ?? 0) ? `（最新${entries.length}件）` : ""}
-          </p>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 animate-pulse rounded-lg bg-zinc-100" />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-              <span className="mt-0.5">⚠️</span>
-              <div>
-                <p>データの取得に失敗しました。リロードして再試行してください。</p>
-              </div>
-            </div>
-          ) : entries.length === 0 ? (
-            <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-zinc-200 bg-zinc-50 p-4">
-              <p className="text-sm text-zinc-600">
-                まだ記録がありません。最初の1件を追加してみましょう。
-              </p>
-              <Link
-                href="#add-form"
-                className="text-sm font-semibold text-blue-600 hover:text-blue-700"
-              >
-                記録を追加する
-              </Link>
-            </div>
-          ) : (
-            <ul className="relative space-y-3">
-              <div className="pointer-events-none absolute left-[10px] top-4 bottom-4 w-px bg-gradient-to-b from-sky-200 via-slate-200 to-transparent" />
-              {entries.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <Link
-                      href={`/history/${entry.id}`}
-                      className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-4"
-                    >
-                      <span
-                        className={`inline-flex min-w-[64px] justify-center rounded-full px-3 py-1 text-sm font-semibold ${
-                          entry.type === "income"
-                            ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
-                            : "bg-rose-50 text-rose-700 ring-1 ring-rose-100"
-                        }`}
-                      >
-                        {entry.type === "income" ? "収入" : "支出"}
-                      </span>
-                      <div className="space-y-2">
-                        <p className="text-lg font-semibold tabular-nums text-slate-900">
-                          {entry.amount.toLocaleString("ja-JP", {
-                            style: "currency",
-                            currency: "JPY",
-                          })}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-                          <span className="rounded-full bg-zinc-100 px-2.5 py-1 font-semibold ring-1 ring-zinc-200">
-                            日付 {formatDateDisplay(entry.date)}
-                          </span>
-                          <span className="max-w-[240px] truncate rounded-full bg-zinc-100 px-2.5 py-1 font-semibold ring-1 ring-zinc-200">
-                            メモ {entry.memo || "なし"}
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <SectionCard
+        title="最近の記録"
+        description="直近の記録を時系列で確認できます。"
+        badge={badgeText}
+        contentClassName={recentContentClassName}
+      >
+        {recentContent}
+      </SectionCard>
     </PageShell>
   );
 }
