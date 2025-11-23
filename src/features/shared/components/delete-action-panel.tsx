@@ -1,0 +1,53 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+
+export type DeleteActionPanelProps = {
+  title?: string;
+  description?: string;
+  confirmLabel?: string;
+  onConfirm: () => void | Promise<void>;
+};
+
+/**
+ * 削除時の警告帯と確認モーダルをまとめた共通コンポーネント。
+ */
+export function DeleteActionPanel({
+  title = "削除は取り消せません。",
+  description,
+  confirmLabel = "削除する",
+  onConfirm,
+}: DeleteActionPanelProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      <div className="space-y-0.5">
+        <p className="font-semibold">{title}</p>
+        {description ? <p className="text-xs text-rose-600">{description}</p> : null}
+      </div>
+      <Button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="bg-rose-600 hover:bg-rose-700 focus-visible:outline-rose-500"
+        size="sm"
+      >
+        {confirmLabel}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title="記録を削除しますか？"
+        description={description ?? "この操作は取り消せません。"}
+        confirmLabel={confirmLabel}
+        confirmTone="danger"
+        onCancel={() => setOpen(false)}
+        onConfirm={async () => {
+          await onConfirm();
+          setOpen(false);
+        }}
+      />
+    </div>
+  );
+}
