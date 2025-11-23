@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+test-results/
 
 # next.js
 /.next/
@@ -21,7 +22,7 @@
 /build
 
 # database (docker volume)
-/data/postgres/data/
+/.data/postgres/data/
 
 # misc
 .DS_Store
@@ -44,4 +45,4 @@ yarn-error.log*
 next-env.d.ts
 
 # local database volumes
-/data/postgres/
+/.data/postgres/

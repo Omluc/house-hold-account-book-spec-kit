@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
+## 開発手順
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# lint (Biome)
+npm run lint
+# lint (ESLint, warning 0で失敗)
+npm run lint:eslint -- --max-warnings=0
+# e2e (Playwright)
+npm run test:e2e
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- デフォルトで `127.0.0.1:3100` で本番ビルドしたアプリを起動します。既にサーバーを動かしている場合は `BASE_URL=http://127.0.0.1:3000 E2E_USE_EXTERNAL_SERVER=1 npm run test:e2e` のように外部サーバーを利用してください。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+ブラウザで <http://localhost:3000> を開きます。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## ディレクトリ構成（要点）
 
-## Learn More
+- `src/app/(dashboard)/page.tsx` … ダッシュボードUI
+- `src/app/(dashboard)/history` … 一覧・詳細UI
+- `src/app/(dashboard)/_actions/entries.ts` … クライアント側のエントリ操作とSWRキー
+- `src/app/(dashboard)/_lib/schema.ts` … Zodスキーマ & ページネーション
+- `src/app/(dashboard)/_lib/amount.ts` … 金額の正規化/整形ヘルパー（クライアント/サーバー共有）
+- `src/app/(dashboard)/_lib/entries.ts` … エントリのDB I/O（server-only）
+- `src/app/(dashboard)/_types/entry.ts` … エントリの型定義
+- `src/lib/db.ts` … DB接続（Drizzle + Postgres）
+- `src/components/ui/toast.tsx` … トーストのProvider/Hook
+- `src/utils/fetcher.ts` … 共通fetchユーティリティ
+- `db/schema.ts` … DrizzleのDDL
+- `.data/postgres` … docker-compose用のデータ永続化ディレクトリ（gitignore済）
 
-To learn more about Next.js, take a look at the following resources:
+## 環境変数
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`.env.local` に以下を設定してください（例は `.env.local.example` 参照）:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+DATABASE_URL=postgres://app:app@localhost:5433/hhbook
+# optional
+DB_MAX_CLIENTS=10
+DB_IDLE_TIMEOUT_MS=30000
+DB_CONNECTION_TIMEOUT_MS=5000
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`src/lib/env.ts` でURL形式を検証しています。

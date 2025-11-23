@@ -1,4 +1,4 @@
-import { pgTable, text, uuid, integer, date, timestamp } from "drizzle-orm/pg-core";
+import { date, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const entries = pgTable("entries", {
   id: uuid("id").primaryKey(),

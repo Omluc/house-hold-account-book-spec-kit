@@ -11,7 +11,7 @@ services:
     ports:
       - "5433:5432" # host:container
     volumes:
-      - ./data/postgres/data:/var/lib/postgresql/data
+      - ./.data/postgres/data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d hhbook"]
       interval: 5s
