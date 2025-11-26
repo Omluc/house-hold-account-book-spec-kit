@@ -34,12 +34,14 @@ export const api = ky.create({
   headers: { "Content-Type": "application/json" },
   timeout: 15000,
   hooks: {
-    afterResponse: [async (_request, _options, response) => {
-      if (response.ok) return response;
-      const payload = await parseError(response.clone());
-      const message = payload?.message ?? response.statusText;
-      throw new HttpError(message, response.status, payload?.code, payload ?? undefined);
-    }],
+    afterResponse: [
+      async (_request, _options, response) => {
+        if (response.ok) return response;
+        const payload = await parseError(response.clone());
+        const message = payload?.message ?? response.statusText;
+        throw new HttpError(message, response.status, payload?.code, payload ?? undefined);
+      },
+    ],
   },
 });
 
