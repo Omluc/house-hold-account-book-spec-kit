@@ -108,18 +108,18 @@ export default function Home() {
 
   const totalCount = data?.total ?? entries.length;
   const badgeText =
-    entries.length < (data?.total ?? 0) ? `${totalCount} 件（最新${entries.length}件）` : `${totalCount} 件`;
+    entries.length < (data?.total ?? 0)
+      ? `${totalCount} 件（最新${entries.length}件）`
+      : `${totalCount} 件`;
 
   let recentContentClassName: string | undefined;
   let recentContent: ReactNode;
 
   if (isLoading) {
     recentContentClassName = "space-y-3";
-    recentContent = (
-      [1, 2, 3].map((i) => (
-          <div key={i} className="h-14 animate-pulse rounded-lg bg-zinc-100" />
-        ))
-    );
+    recentContent = [1, 2, 3].map((i) => (
+      <div key={i} className="h-14 animate-pulse rounded-lg bg-zinc-100" />
+    ));
   } else if (error) {
     recentContentClassName = "flex items-start gap-2 text-sm text-rose-700";
     recentContent = (
@@ -133,7 +133,9 @@ export default function Home() {
   } else if (entries.length === 0) {
     recentContent = (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-zinc-200 bg-zinc-50 p-4">
-        <p className="text-sm text-zinc-600">まだ記録がありません。最初の1件を追加してみましょう。</p>
+        <p className="text-sm text-zinc-600">
+          まだ記録がありません。最初の1件を追加してみましょう。
+        </p>
         <Link href="#add-form" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
           記録を追加する
         </Link>
@@ -355,7 +357,11 @@ export default function Home() {
       <SectionCard
         title="最近の記録"
         description="直近の記録を時系列で確認できます。"
-        badge={badgeText}
+        headerAccessory={
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+            {badgeText}
+          </span>
+        }
         contentClassName={recentContentClassName}
       >
         {recentContent}
