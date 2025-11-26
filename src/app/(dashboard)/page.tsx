@@ -189,9 +189,7 @@ export default function Home() {
   return (
     <PageShell maxWidthClassName="max-w-5xl">
       <AppHeader
-        eyebrow="家計ダッシュボード"
         title="家計ダッシュボード"
-        subtitle="毎日の収支をすばやく記録し、いまの残高感をつかむ"
         actionsClassName="gap-2"
         actions={
           <ButtonLink href="/history" variant="secondary" size="sm" className="shadow-sm">

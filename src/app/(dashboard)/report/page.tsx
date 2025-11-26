@@ -48,7 +48,7 @@ export default function ReportPage() {
 
   return (
     <PageShell maxWidthClassName="max-w-5xl">
-      <AppHeader eyebrow="レポート" title="レポート" subtitle="収支の推移を一覧で見る" />
+      <AppHeader title="レポート" />
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2">
