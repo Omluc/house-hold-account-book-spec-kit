@@ -3,15 +3,15 @@
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { toast } from "sonner";
 import useSWR, { mutate } from "swr";
+import { useEventListener } from "usehooks-ts";
 import { deleteEntryAction, entryKeys } from "@/app/(dashboard)/_actions/entries";
 import type { Entry } from "@/app/(dashboard)/_types/entry";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmButton, Skeleton } from "@/features/shared/components";
 import { formatDateDisplay } from "@/utils/date";
 import { fetcher, HttpError } from "@/utils/fetcher";
-import { toast } from "sonner";
 
 type Props = {
   entryId: string;
@@ -22,13 +22,9 @@ type Props = {
 export function DetailModal({ entryId, onClose, onDeleted }: Props) {
   const { data, error, isLoading } = useSWR<Entry>(entryKeys.detail(entryId), fetcher);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key === "Escape") onClose();
+  });
 
   const handleDelete = async () => {
     try {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import useSWR from "swr";
+import { useIsClient, useResizeObserver } from "usehooks-ts";
 import { reportKeys } from "@/app/(dashboard)/_actions/reports";
 import type { ReportResponse } from "@/app/(dashboard)/_types/report";
 import { AppHeader } from "@/components/app-header";
@@ -32,27 +33,13 @@ const formatMonth = (value: string) => {
 export default function ReportPage() {
   const { data, error, isLoading } = useSWR<ReportResponse>(reportKeys.summary, fetcher);
   const monthly = data?.monthly ?? [];
-  const [ready, setReady] = useState(false);
+  const isClient = useIsClient();
   const chartRef = useRef<HTMLDivElement>(null);
-  const [chartWidth, setChartWidth] = useState(0);
+  const { width: observedWidth } = useResizeObserver<HTMLDivElement>({ ref: chartRef });
   const chartHeight = 340;
+  const hasData = isClient && monthly.length > 0;
+  const chartWidth = hasData && observedWidth ? observedWidth : 0;
 
-  useEffect(() => setReady(true), []);
-
-  useEffect(() => {
-    const el = chartRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry?.contentRect?.width) {
-        setChartWidth(entry.contentRect.width);
-      }
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const hasData = ready && monthly.length > 0;
   const yMax = useMemo(() => {
     if (!hasData) return undefined;
     const maxVal = Math.max(...monthly.flatMap((row) => [row.income ?? 0, row.expense ?? 0]), 0);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useIsomorphicLayoutEffect } from "usehooks-ts";
 
 type GlobalErrorProps = {
   error: Error & { digest?: string };
@@ -9,7 +9,7 @@ type GlobalErrorProps = {
 };
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     console.error(error);
   }, [error]);
 
