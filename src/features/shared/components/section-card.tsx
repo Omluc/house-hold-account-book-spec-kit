@@ -3,35 +3,47 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { cn } from "@/utils/cn";
 
 type SectionCardProps = {
-  title: string;
+  title?: string;
   description?: string;
-  badge?: ReactNode;
+  headerAccessory?: ReactNode;
   children: ReactNode;
   titleClassName?: string;
   contentClassName?: string;
+  headerClassName?: string;
 };
 
 export function SectionCard({
   title,
   description,
-  badge,
+  headerAccessory,
   children,
   titleClassName = "text-lg",
   contentClassName,
+  headerClassName,
 }: SectionCardProps) {
+  const hasHeaderText = Boolean(title || description);
+  const hasAccessory = Boolean(headerAccessory);
+  const showHeader = hasHeaderText || hasAccessory;
+
   return (
     <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <CardTitle className={titleClassName}>{title}</CardTitle>
-          {description ? <CardDescription>{description}</CardDescription> : null}
-        </div>
-        {badge ? (
-          <span className="self-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
-            {badge}
-          </span>
-        ) : null}
-      </CardHeader>
+      {showHeader ? (
+        <CardHeader
+          className={cn(
+            "flex flex-wrap items-center gap-3",
+            hasHeaderText ? "justify-between" : "justify-end",
+            headerClassName,
+          )}
+        >
+          {hasHeaderText ? (
+            <div>
+              {title ? <CardTitle className={titleClassName}>{title}</CardTitle> : null}
+              {description ? <CardDescription>{description}</CardDescription> : null}
+            </div>
+          ) : null}
+          {hasAccessory ? <div className="flex items-center gap-2">{headerAccessory}</div> : null}
+        </CardHeader>
+      ) : null}
       <CardContent className={cn(contentClassName)}>{children}</CardContent>
     </Card>
   );
