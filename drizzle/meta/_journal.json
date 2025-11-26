@@ -15,6 +15,13 @@
       "when": 1763852916182,
       "tag": "0001_furry_ironclad",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1764150369183,
+      "tag": "0003_add_entries_date_created_at_index",
+      "breakpoints": true
     }
   ]
 }
