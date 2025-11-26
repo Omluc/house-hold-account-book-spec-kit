@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
+import type { RefObject } from "react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate } from "swr";
@@ -23,7 +24,7 @@ function EntryActionsMenu({ onDelete }: { onDelete: () => void | Promise<void> }
   const [confirmOpen, setConfirmOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useOnClickOutside(menuRef, () => setMenuOpen(false));
+  useOnClickOutside(menuRef as unknown as RefObject<HTMLElement>, () => setMenuOpen(false));
 
   return (
     <div ref={menuRef} className="relative">
@@ -104,7 +105,10 @@ export default function EntryDetailPage() {
     if (!id) return;
     try {
       await deleteEntryAction(id);
-      await mutate(entryKeys.list);
+      await Promise.all([
+        mutate(entryKeys.list),
+        mutate((key) => typeof key === "string" && key.startsWith("/api/entries?")),
+      ]);
       toast.success("削除しました");
       router.push("/history");
     } catch (err) {
