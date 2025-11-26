@@ -1,7 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import useSWR from "swr";
 import { entryKeys } from "@/app/(dashboard)/_actions/entries";
 import type { EntryListResponse } from "@/app/(dashboard)/_types/entry";
@@ -9,8 +8,8 @@ import { AppHeader } from "@/components/app-header";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { HistoryEntryRow } from "@/features/history/components";
-import { SectionCard } from "@/features/shared/components/section-card";
 import { Skeleton } from "@/features/shared/components";
+import { SectionCard } from "@/features/shared/components/section-card";
 import { fetcher } from "@/utils/fetcher";
 
 export default function HistoryPage() {
@@ -28,24 +27,12 @@ export default function HistoryPage() {
     [entries, typeFilter],
   );
 
-  const headerBadge = isLoading
-    ? "読み込み中"
-    : error
-      ? "エラー"
-      : `${filteredEntries.length} / ${total} 件表示中`;
-
   let contentClassName: string | undefined;
   let content: ReactNode;
 
   if (isLoading) {
     contentClassName = "space-y-3";
-    content = (
-      <>
-        {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-14 rounded-lg bg-zinc-100" />
-        ))}
-      </>
-    );
+    content = [1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 rounded-lg bg-zinc-100" />);
   } else if (error) {
     contentClassName = "flex items-start gap-2 text-sm text-rose-700";
     content = (
@@ -88,7 +75,6 @@ export default function HistoryPage() {
                       : "text-slate-700 hover:bg-white hover:ring-1 hover:ring-slate-200"
                   }`}
                 >
-                  {active ? <Check size={14} className="mr-1" /> : null}
                   {opt.label}
                 </button>
               );
@@ -141,16 +127,10 @@ export default function HistoryPage() {
 
   return (
     <PageShell maxWidthClassName="max-w-5xl">
-      <AppHeader eyebrow="取引履歴" title="取引一覧" subtitle="取引履歴を一覧で見る" />
+      <AppHeader title="履歴一覧" />
+      <p className="text-sm text-slate-600">フィルタで過去の記録を素早く確認できます。</p>
 
-      <SectionCard
-        title="履歴一覧とフィルタ"
-        description="フィルタとページングで履歴を絞り込み"
-        badge={headerBadge}
-        contentClassName={contentClassName}
-      >
-        {content}
-      </SectionCard>
+      <SectionCard contentClassName={contentClassName}>{content}</SectionCard>
     </PageShell>
   );
 }
