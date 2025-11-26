@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_JP, Space_Grotesk } from "next/font/google";
 import "./globals.css";
-import { GlobalHeader } from "@/components/global-header";
 import { Toaster } from "sonner";
+import { GlobalHeader } from "@/components/global-header";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
