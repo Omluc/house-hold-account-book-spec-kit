@@ -2,12 +2,13 @@
   "name": "house-hold-account-book",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@10.20.0",
+  "packageManager": "npm@11.6.1",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
     "lint:eslint": "eslint",
     "format": "biome format --write .",
     "format:check": "biome format .",
@@ -56,6 +57,7 @@
     "eslint-config-next": "16.0.3",
     "jsdom": "^27.2.0",
     "tailwindcss": "^4",
+    "tsx": "^4.20.6",
     "typescript": "^5",
     "vitest": "^4.0.13"
   }

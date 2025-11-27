@@ -1,17 +1,17 @@
 ## 開発手順
 
 ```bash
-pnpm install
-pnpm dev
+npm install
+npm run dev
 # lint (Biome)
-pnpm lint
+npm run lint
 # lint (ESLint, warning 0で失敗)
-pnpm lint:eslint --max-warnings=0
+npm run lint:eslint -- --max-warnings=0
 # e2e (Playwright)
-pnpm test:e2e
+npm run test:e2e
 ```
 
-- デフォルトで `127.0.0.1:3100` で本番ビルドしたアプリを起動します。既にサーバーを動かしている場合は `BASE_URL=http://127.0.0.1:3000 E2E_USE_EXTERNAL_SERVER=1 pnpm test:e2e` のように外部サーバーを利用してください。
+- デフォルトで `127.0.0.1:3100` で本番ビルドしたアプリを起動します。既にサーバーを動かしている場合は `BASE_URL=http://127.0.0.1:3000 E2E_USE_EXTERNAL_SERVER=1 npm run test:e2e` のように外部サーバーを利用してください。
 
 ブラウザで <http://localhost:3000> を開きます。
 
