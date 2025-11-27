@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { AmountText } from "@/components/typography";
 
 type Props = {
   label: string;
@@ -44,9 +45,7 @@ export function StatCard({ label, value, tone }: Props) {
       <div className="relative flex items-center justify-between gap-4 p-4">
         <div className="space-y-1">
           <p className="text-sm font-semibold text-slate-700">{label}</p>
-          <p className={`text-2xl font-semibold tabular-nums ${toneStyle.text}`}>
-            {value.toLocaleString("ja-JP", { style: "currency", currency: "JPY" })}
-          </p>
+          <AmountText value={value} size="xl" className={toneStyle.text} />
         </div>
         <span
           className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${toneStyle.chip} shadow-sm self-center`}

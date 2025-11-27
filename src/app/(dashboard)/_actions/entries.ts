@@ -1,5 +1,7 @@
 "use client";
 
+import { mutate } from "swr";
+import { reportKeys } from "@/app/(dashboard)/_actions/reports";
 import type { EntryInputParsed } from "@/app/(dashboard)/_lib/schema";
 import { api, HttpError } from "@/utils/fetcher";
 
@@ -26,4 +28,11 @@ export async function deleteEntryAction(id: string) {
     if (err instanceof HttpError) throw err;
     throw new HttpError("削除に失敗しました", 500, undefined, err);
   }
+}
+
+export async function invalidateEntries() {
+  await Promise.all([
+    mutate((key) => typeof key === "string" && key.startsWith(entryKeys.list)),
+    mutate(reportKeys.summary),
+  ]);
 }

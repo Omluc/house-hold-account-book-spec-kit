@@ -1,22 +1,25 @@
 "use client";
 
-import { format } from "date-fns";
-import { ja } from "date-fns/locale";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import useSWR, { mutate } from "swr";
+import useSWR from "swr";
 import { useOnClickOutside } from "usehooks-ts";
-import { deleteEntryAction, entryKeys } from "@/app/(dashboard)/_actions/entries";
+import {
+  deleteEntryAction,
+  entryKeys,
+  invalidateEntries,
+} from "@/app/(dashboard)/_actions/entries";
 import type { Entry } from "@/app/(dashboard)/_types/entry";
 import { AppHeader } from "@/components/app-header";
 import { PageShell } from "@/components/page-shell";
+import { AmountText, DateText } from "@/components/typography";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Skeleton } from "@/features/shared/components";
+import { EntryTypeBadge, Skeleton } from "@/features/shared/components";
 import { SectionCard } from "@/features/shared/components/section-card";
-import { formatDateDisplay } from "@/utils/date";
+import { cn } from "@/utils/cn";
 import { fetcher, HttpError } from "@/utils/fetcher";
 
 function EntryActionsMenu({ onDelete }: { onDelete: () => void | Promise<void> }) {
@@ -60,10 +63,10 @@ function EntryActionsMenu({ onDelete }: { onDelete: () => void | Promise<void> }
       <ConfirmDialog
         open={confirmOpen}
         title="記録を削除しますか？"
-        description="削除すると履歴一覧にも戻せません。"
+        description="削除すると記録一覧にも戻せません。"
         confirmLabel="削除する"
         confirmTone="danger"
-        onCancel={() => setConfirmOpen(false)}
+        onClose={() => setConfirmOpen(false)}
         onConfirm={async () => {
           await onDelete();
           setConfirmOpen(false);
@@ -78,37 +81,25 @@ export default function EntryDetailPage() {
   const router = useRouter();
 
   const id = params?.id;
-  const { data, error, isLoading } = useSWR<Entry>(id ? entryKeys.detail(id) : null, fetcher);
-  const entry = data;
+  const hasValidId = typeof id === "string" && id.length > 0;
+  const { data: entry, error, isLoading } = useSWR<Entry>(
+    hasValidId ? entryKeys.detail(id) : null,
+    fetcher,
+  );
 
   const renderHeader = (type?: Entry["type"]) => (
     <AppHeader
       title="記録の詳細"
       titleClassName="text-2xl"
-      actions={
-        type ? (
-          <span
-            className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ring-1 ${
-              type === "income"
-                ? "bg-emerald-50 text-emerald-700 ring-emerald-100"
-                : "bg-rose-50 text-rose-700 ring-rose-100"
-            }`}
-          >
-            {type === "income" ? "収入" : "支出"}
-          </span>
-        ) : undefined
-      }
+      actions={type ? <EntryTypeBadge type={type} /> : undefined}
     />
   );
 
   const handleDelete = async () => {
-    if (!id) return;
+    if (!hasValidId || !id) return;
     try {
       await deleteEntryAction(id);
-      await Promise.all([
-        mutate(entryKeys.list),
-        mutate((key) => typeof key === "string" && key.startsWith("/api/entries?")),
-      ]);
+      await invalidateEntries();
       toast.success("削除しました");
       router.push("/history");
     } catch (err) {
@@ -116,6 +107,17 @@ export default function EntryDetailPage() {
       toast.error(message);
     }
   };
+
+  if (!hasValidId) {
+    return (
+      <PageShell maxWidthClassName="max-w-4xl">
+        {renderHeader()}
+        <SectionCard title="記録情報">
+          <p className="text-sm text-zinc-500">記録IDが不正です。</p>
+        </SectionCard>
+      </PageShell>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -136,27 +138,57 @@ export default function EntryDetailPage() {
     );
   }
 
-  const renderFallback = (message: string) => (
-    <PageShell maxWidthClassName="max-w-4xl">
-      {renderHeader()}
-      <SectionCard title="記録情報">
-        <p className="text-sm text-zinc-500">{message}</p>
-      </SectionCard>
-    </PageShell>
-  );
-
   if (error) {
     const status = (error as Error & { status?: number }).status;
     const message =
       status === 404
         ? "該当の記録が見つかりませんでした。"
         : "読み込みに失敗しました。しばらくしてから再度お試しください。";
-    return renderFallback(message);
+    return (
+      <PageShell maxWidthClassName="max-w-4xl">
+        {renderHeader()}
+        <SectionCard title="記録情報">
+          <p className="text-sm text-zinc-500">{message}</p>
+        </SectionCard>
+      </PageShell>
+    );
   }
 
   if (!entry) {
-    return renderFallback("該当の記録が見つかりませんでした。");
+    return null;
   }
+
+  const detailItems: Array<{
+    label: string;
+    content: ReactNode;
+    wrapperClassName?: string;
+  }> = [
+    {
+      label: "金額",
+      content: <AmountText value={entry.amount} size="lg" className="sm:text-2xl" />,
+      wrapperClassName: "sm:text-right",
+    },
+    {
+      label: "日付",
+      content: <DateText value={entry.date} tone="default" />,
+      wrapperClassName: "text-sm",
+    },
+    {
+      label: "メモ",
+      content: entry.memo || "—",
+      wrapperClassName: "whitespace-pre-wrap break-words text-sm text-slate-800",
+    },
+    {
+      label: "作成日時",
+      content: <DateText value={entry.createdAt} pattern="yyyy/MM/dd HH:mm" tone="default" />,
+      wrapperClassName: "text-sm",
+    },
+    {
+      label: "更新日時",
+      content: <DateText value={entry.updatedAt} pattern="yyyy/MM/dd HH:mm" tone="default" />,
+      wrapperClassName: "text-sm",
+    },
+  ];
 
   return (
     <PageShell maxWidthClassName="max-w-4xl">
@@ -165,27 +197,22 @@ export default function EntryDetailPage() {
         title="記録情報"
         description="金額やメモなどの詳細"
         headerAccessory={<EntryActionsMenu onDelete={handleDelete} />}
-        contentClassName="space-y-6"
+        contentClassName="space-y-5"
       >
-        <dl className="grid grid-cols-[auto,1fr] items-start gap-x-6 gap-y-3 text-sm text-zinc-700">
-          <dt className="text-zinc-500">金額</dt>
-          <dd className="text-right text-base font-semibold tabular-nums">
-            {entry.amount.toLocaleString("ja-JP", { style: "currency", currency: "JPY" })}
-          </dd>
-          <dt className="text-zinc-500">日付</dt>
-          <dd className="text-right">{formatDateDisplay(entry.date)}</dd>
-          <dt className="text-zinc-500">メモ</dt>
-          <dd className="text-left whitespace-pre-wrap break-words text-sm text-slate-900">
-            {entry.memo || "—"}
-          </dd>
-          <dt className="text-zinc-500">作成日時</dt>
-          <dd className="text-right">
-            {format(new Date(entry.createdAt), "yyyy/MM/dd HH:mm", { locale: ja })}
-          </dd>
-          <dt className="text-zinc-500">更新日時</dt>
-          <dd className="text-right">
-            {format(new Date(entry.updatedAt), "yyyy/MM/dd HH:mm", { locale: ja })}
-          </dd>
+        <dl className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white/80 text-sm text-slate-700">
+          {detailItems.map((item) => (
+            <div
+              key={item.label}
+              className="grid gap-1 px-4 py-4 sm:grid-cols-[120px_1fr] sm:items-center sm:gap-6"
+            >
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {item.label}
+              </dt>
+              <dd className={cn("text-base text-slate-900", item.wrapperClassName)}>
+                {item.content}
+              </dd>
+            </div>
+          ))}
         </dl>
       </SectionCard>
     </PageShell>

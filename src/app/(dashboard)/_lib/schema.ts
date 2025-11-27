@@ -1,6 +1,6 @@
 import { format, isMatch, isValid, parseISO } from "date-fns";
 import { z } from "zod";
-import { normalizeAmount } from "./amount";
+import { normalizeAmount } from "@/utils/format";
 
 export const entrySchema = z.object({
   date: z
@@ -22,8 +22,10 @@ export const entrySchema = z.object({
 
 export type EntryInputParsed = z.infer<typeof entrySchema>;
 
+const limitSchema = z.union([z.literal("all"), z.coerce.number().int().min(1).max(100)]).optional();
+
 export const paginationSchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  limit: limitSchema,
   offset: z.coerce.number().int().min(0).default(0),
 });
 
@@ -35,6 +37,7 @@ export const parsePagination = (url: string) => {
     limit: limit ?? undefined,
     offset: offset ?? undefined,
   });
-  if (!parsed.success) return { limit: 50, offset: 0 };
-  return parsed.data;
+  if (!parsed.success) return { limit: undefined, offset: 0 };
+  const limitValue = parsed.data.limit === "all" ? undefined : parsed.data.limit;
+  return { limit: limitValue, offset: parsed.data.offset };
 };

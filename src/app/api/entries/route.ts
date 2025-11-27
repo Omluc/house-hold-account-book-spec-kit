@@ -6,7 +6,14 @@ export async function GET(request: Request) {
   const { limit, offset } = parsePagination(request.url);
   const [entries, stats] = await Promise.all([listEntries({ limit, offset }), getEntriesStats()]);
   const { total, income, expense, balance } = stats;
-  return NextResponse.json({ entries, total, limit, offset, totals: { income, expense, balance } });
+  const effectiveLimit = typeof limit === "number" ? limit : entries.length;
+  return NextResponse.json({
+    entries,
+    total,
+    limit: effectiveLimit,
+    offset,
+    totals: { income, expense, balance },
+  });
 }
 
 export async function POST(request: Request) {

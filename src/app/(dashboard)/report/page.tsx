@@ -1,7 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -13,35 +12,22 @@ import {
   YAxis,
 } from "recharts";
 import useSWR from "swr";
-import { useIsClient, useResizeObserver } from "usehooks-ts";
 import { reportKeys } from "@/app/(dashboard)/_actions/reports";
 import type { ReportResponse } from "@/app/(dashboard)/_types/report";
 import { AppHeader } from "@/components/app-header";
 import { PageShell } from "@/components/page-shell";
+import { AmountText } from "@/components/typography";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/features/dashboard/components/stat-card";
-import { Skeleton } from "@/features/shared/components";
+import { EmptyState, InlineAlert, Skeleton } from "@/features/shared/components";
 import { fetcher } from "@/utils/fetcher";
-
-const currency = (value: number) =>
-  value.toLocaleString("ja-JP", { style: "currency", currency: "JPY", maximumFractionDigits: 0 });
-const formatMonth = (value: string) => {
-  const [y, m] = value.split("-");
-  if (!y || !m) return value;
-  return `${Number(y)}年${Number(m)}月`;
-};
+import { formatCurrency, formatMonthLabel } from "@/utils/format";
 
 export default function ReportPage() {
   const { data, error, isLoading } = useSWR<ReportResponse>(reportKeys.summary, fetcher);
   const monthly = data?.monthly ?? [];
-  const isClient = useIsClient();
-  const chartRef = useRef<HTMLDivElement>(null);
-  const { width: observedWidth } = useResizeObserver<HTMLDivElement>({
-    ref: chartRef as unknown as RefObject<HTMLDivElement>,
-  });
   const chartHeight = 340;
-  const hasData = isClient && monthly.length > 0;
-  const chartWidth = hasData && observedWidth ? observedWidth : 0;
+  const hasData = monthly.length > 0;
 
   const yMax = useMemo(() => {
     if (!hasData) return undefined;
@@ -60,9 +46,9 @@ export default function ReportPage() {
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+        <InlineAlert variant="error" className="rounded-xl border border-rose-200 bg-rose-50 p-4">
           レポートの取得に失敗しました。リロードして再試行してください。
-        </div>
+        </InlineAlert>
       ) : (
         <section className="grid gap-4 sm:grid-cols-2">
           <StatCard label="収入累計" value={data?.totals.income ?? 0} tone="green" />
@@ -82,9 +68,11 @@ export default function ReportPage() {
           {isLoading ? (
             <Skeleton className="h-[320px] rounded-lg bg-zinc-100" />
           ) : !hasData ? (
-            <div className="rounded-lg border border-dashed border-zinc-200 bg-zinc-50 p-6 text-sm text-zinc-600">
-              レポートに必要な記録がまだありません。追加するとここに推移が出ます。
-            </div>
+            <EmptyState
+              title="まだデータがありません"
+              description="レポートに必要な記録がまだありません。追加するとここに推移が出ます。"
+              align="center"
+            />
           ) : (
             <>
               <div className="sr-only" id="monthly-chart-desc">
@@ -93,45 +81,44 @@ export default function ReportPage() {
               <div
                 className="w-full min-w-[280px]"
                 style={{ height: chartHeight }}
-                ref={chartRef}
                 role="img"
                 aria-label="収支の月次推移グラフ"
                 aria-describedby="monthly-chart-desc"
               >
-                {chartWidth > 0 ? (
-                  <ResponsiveContainer width={chartWidth} height={chartHeight}>
-                    <LineChart data={monthly} margin={{ top: 20, right: 16, left: 0, bottom: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                      <XAxis dataKey="month" tick={{ fontSize: 12 }} tickFormatter={formatMonth} />
-                      <YAxis
-                        width={96}
-                        domain={yMax ? [0, yMax] : undefined}
-                        tickFormatter={(v: number) => `￥${v.toLocaleString("ja-JP")}`}
-                      />
-                      <Tooltip
-                        formatter={(value: number) => currency(value)}
-                        labelFormatter={(label: string) => `${formatMonth(label)} の合計`}
-                      />
-                      <Legend />
-                      <Line
-                        type="monotone"
-                        dataKey="income"
-                        name="収入"
-                        stroke="#16a34a"
-                        strokeWidth={2}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="expense"
-                        name="支出"
-                        stroke="#dc2626"
-                        strokeWidth={2}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full w-full animate-pulse rounded-lg bg-zinc-100" />
-                )}
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={monthly} margin={{ top: 20, right: 16, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={formatMonthLabel}
+                    />
+                    <YAxis
+                      width={96}
+                      domain={yMax ? [0, yMax] : undefined}
+                      tickFormatter={(v: number) => formatCurrency(v)}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => formatCurrency(value)}
+                      labelFormatter={(label: string) => `${formatMonthLabel(label)} の合計`}
+                    />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="income"
+                      name="収入"
+                      stroke="#16a34a"
+                      strokeWidth={2}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="expense"
+                      name="支出"
+                      stroke="#dc2626"
+                      strokeWidth={2}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
             </>
           )}
@@ -157,12 +144,28 @@ export default function ReportPage() {
                 {monthly.map((row) => (
                   <tr key={row.month} className="hover:bg-zinc-50">
                     <td className="px-3 py-2 font-medium text-zinc-800">
-                      {formatMonth(row.month)}
+                      {formatMonthLabel(row.month)}
                     </td>
-                    <td className="px-3 py-2 text-right text-emerald-700">
-                      {currency(row.income)}
+                    <td className="px-3 py-2">
+                      <AmountText
+                        as="span"
+                        value={row.income}
+                        variant="positive"
+                        size="sm"
+                        align="right"
+                        className="block"
+                      />
                     </td>
-                    <td className="px-3 py-2 text-right text-rose-700">{currency(row.expense)}</td>
+                    <td className="px-3 py-2">
+                      <AmountText
+                        as="span"
+                        value={row.expense}
+                        variant="negative"
+                        size="sm"
+                        align="right"
+                        className="block"
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>

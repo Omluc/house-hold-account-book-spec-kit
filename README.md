@@ -21,11 +21,11 @@ npm run test:e2e
 - `src/app/(dashboard)/history` … 一覧・詳細UI
 - `src/app/(dashboard)/_actions/entries.ts` … クライアント側のエントリ操作とSWRキー
 - `src/app/(dashboard)/_lib/schema.ts` … Zodスキーマ & ページネーション
-- `src/app/(dashboard)/_lib/amount.ts` … 金額の正規化/整形ヘルパー（クライアント/サーバー共有）
+- `src/utils/format.ts` … 金額の正規化・通貨/日付フォーマット集
 - `src/app/(dashboard)/_lib/entries.ts` … エントリのDB I/O（server-only）
 - `src/app/(dashboard)/_types/entry.ts` … エントリの型定義
 - `src/lib/db.ts` … DB接続（Drizzle + Postgres）
-- `src/components/ui/toast.tsx` … トーストのProvider/Hook
+- `src/app/layout.tsx` … グローバルレイアウトと sonner のトースト配置
 - `src/utils/fetcher.ts` … 共通fetchユーティリティ
 - `db/schema.ts` … DrizzleのDDL
 - `.data/postgres` … docker-compose用のデータ永続化ディレクトリ（gitignore済）

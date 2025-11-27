@@ -1,6 +1,7 @@
 "use client";
 
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
+import { useCallback } from "react";
 import { Button } from "@/components/ui/button";
 
 export type ConfirmDialogProps = {
@@ -11,7 +12,8 @@ export type ConfirmDialogProps = {
   cancelLabel?: string;
   confirmTone?: "danger" | "neutral";
   onConfirm: () => void | Promise<void>;
-  onCancel: () => void;
+  onClose: () => void;
+  onCancel?: () => void;
 };
 
 export function ConfirmDialog({
@@ -22,10 +24,22 @@ export function ConfirmDialog({
   cancelLabel = "キャンセル",
   confirmTone = "neutral",
   onConfirm,
+  onClose,
   onCancel,
 }: ConfirmDialogProps) {
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) onClose();
+    },
+    [onClose],
+  );
+
+  const handleCancel = useCallback(() => {
+    onCancel?.();
+  }, [onCancel]);
+
   return (
-    <AlertDialogPrimitive.Root open={open} onOpenChange={(v) => !v && onCancel()}>
+    <AlertDialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm animate-in fade-in" />
         <AlertDialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-2xl outline-none animate-in fade-in zoom-in">
@@ -39,7 +53,7 @@ export function ConfirmDialog({
           ) : null}
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialogPrimitive.Cancel asChild>
-              <Button variant="secondary" size="sm">
+              <Button variant="secondary" size="sm" onClick={handleCancel}>
                 {cancelLabel}
               </Button>
             </AlertDialogPrimitive.Cancel>

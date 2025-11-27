@@ -19,12 +19,11 @@ const map = (row: typeof entries.$inferSelect): Entry => ({
 type ListArgs = { limit?: number; offset?: number };
 
 export async function listEntries({ limit, offset }: ListArgs = {}): Promise<Entry[]> {
-  const rows = await db
-    .select()
-    .from(entries)
-    .orderBy(desc(entries.date), desc(entries.createdAt))
-    .limit(limit ?? 50)
-    .offset(offset ?? 0);
+  const baseQuery = db.select().from(entries).orderBy(desc(entries.date), desc(entries.createdAt));
+  const limitedQuery = typeof limit === "number" ? baseQuery.limit(limit) : baseQuery;
+  const finalQuery = typeof offset === "number" && offset > 0 ? limitedQuery.offset(offset) : limitedQuery;
+
+  const rows = await finalQuery;
   return rows.map(map);
 }
 

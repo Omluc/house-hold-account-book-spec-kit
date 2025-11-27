@@ -5,6 +5,7 @@ type ErrorBody = {
   code?: string;
   details?: unknown;
   fieldErrors?: Record<string, string[]>;
+  [key: string]: unknown;
 };
 
 export class HttpError extends Error {
@@ -13,6 +14,7 @@ export class HttpError extends Error {
     public status: number,
     public code?: string,
     public details?: unknown,
+    public fieldErrors?: Record<string, string[]>,
   ) {
     super(message);
     this.name = "HttpError";
@@ -39,7 +41,13 @@ export const api = ky.create({
         if (response.ok) return response;
         const payload = await parseError(response.clone());
         const message = payload?.message ?? response.statusText;
-        throw new HttpError(message, response.status, payload?.code, payload ?? undefined);
+        throw new HttpError(
+          message,
+          response.status,
+          payload?.code,
+          payload ?? undefined,
+          payload?.fieldErrors,
+        );
       },
     ],
   },

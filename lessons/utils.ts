@@ -8,6 +8,11 @@ const COMPOSE_BIN = COMPOSE_PARTS[0] ?? "docker";
 const COMPOSE_ARGS_BASE = COMPOSE_PARTS.slice(1);
 const DB_SERVICE = process.env.DB_SERVICE ?? "db";
 
+const mergeProcessEnv = (env?: Partial<NodeJS.ProcessEnv>): NodeJS.ProcessEnv => ({
+  ...process.env,
+  ...env,
+});
+
 export const ROOT_DIR = path.resolve(__dirname, "..");
 export const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://app:app@localhost:5433/hhbook";
 
@@ -89,8 +94,8 @@ export async function runCompose(args: string[]) {
   await runCommand(COMPOSE_BIN, [...COMPOSE_ARGS_BASE, ...args], { cwd: ROOT_DIR });
 }
 
-export async function runNpm(args: string[], env?: NodeJS.ProcessEnv) {
-  await runCommand("npm", args, { cwd: ROOT_DIR, env });
+export async function runNpm(args: string[], env?: Partial<NodeJS.ProcessEnv>) {
+  await runCommand("npm", args, { cwd: ROOT_DIR, env: env ? mergeProcessEnv(env) : undefined });
 }
 
 export async function runPsql(sql: string) {
@@ -111,9 +116,9 @@ export async function runPsql(sql: string) {
       sql,
     ],
     {
-      env: {
+      env: mergeProcessEnv({
         PGPASSWORD: dbCredentials.password,
-      },
+      }),
     },
   );
 }
@@ -136,9 +141,9 @@ export async function waitForDb(retries = 60, intervalMs = 1000) {
           ],
           {
             stdio: "ignore",
-            env: {
+            env: mergeProcessEnv({
               PGPASSWORD: dbCredentials.password,
-            },
+            }),
           },
         );
         return true;
@@ -200,7 +205,7 @@ export async function dropHistoryIndex() {
 
 export async function runMigrations() {
   log("Drizzleマイグレーションを適用します...");
-  await runNpm(["exec", "drizzle-kit", "push"], { DATABASE_URL });
+  await runNpm(["exec", "drizzle-kit", "push"], mergeProcessEnv({ DATABASE_URL }));
 }
 
 export async function explainHistoryQuery() {
