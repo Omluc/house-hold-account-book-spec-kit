@@ -20,7 +20,6 @@ import type { EntryListResponse } from "@/app/(dashboard)/_types/entry";
 import { AppHeader } from "@/components/app-header";
 import { PageShell } from "@/components/page-shell";
 import { QueryStateBoundary } from "@/components/query-state-boundary";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -133,23 +132,6 @@ function DashboardPageContent() {
   const quickAmounts = currentType === "income" ? [5000, 10000, 50000] : [500, 1000, 3000, 5000];
 
   const totalCount = typeof data?.total === "number" ? data.total : null;
-  const latestChunkCount = entries.length;
-  const showPageInfo = latestChunkCount > RECENT_PAGE_SIZE;
-  const perPageText = showPageInfo ? `（1ページ${RECENT_PAGE_SIZE}件表示）` : "";
-  const perPageDetail = showPageInfo ? `・1ページ${RECENT_PAGE_SIZE}件表示` : "";
-  const badgeText =
-    totalCount == null
-      ? null
-      : totalCount > latestChunkCount
-        ? `${totalCount} 件（最新${latestChunkCount}件${perPageDetail}）`
-        : `${totalCount} 件${perPageText}`;
-  const badgeAccessory = isLoading ? (
-    <Skeleton className="h-5 w-28 rounded-full" aria-hidden />
-  ) : badgeText ? (
-    <Badge size="xs" className="bg-slate-100 text-slate-700 ring-slate-200">
-      {badgeText}
-    </Badge>
-  ) : null;
 
   let recentContentClassName: string | undefined;
   let recentContent: ReactNode;
@@ -193,7 +175,7 @@ function DashboardPageContent() {
             />
           ))}
         </ul>
-        {totalRecentEntries > RECENT_PAGE_SIZE ? (
+        {totalRecentPages > 1 ? (
           <PaginationFooter
             variant="card"
             start={recentStart}
@@ -203,6 +185,7 @@ function DashboardPageContent() {
             totalPages={totalRecentPages}
             hasPrev={hasPrevRecent}
             hasNext={hasNextRecent}
+            showRangeSummary
             onPrev={() => {
               void setRecentPage((prev) => Math.max(prev - 1, 0));
             }}
@@ -364,7 +347,6 @@ function DashboardPageContent() {
       <SectionCard
         title="最近の記録"
         description="直近の記録を時系列で確認できます。"
-        headerAccessory={badgeAccessory}
         contentClassName={recentContentClassName}
       >
         {recentContent}
