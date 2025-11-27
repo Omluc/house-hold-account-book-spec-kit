@@ -17,6 +17,13 @@ import { fetcher } from "@/utils/fetcher";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
 const DEFAULT_PAGE_SIZE = PAGE_SIZE_OPTIONS[0];
+type HistoryFilter = "all" | "income" | "expense";
+
+const FILTER_LABELS: Record<HistoryFilter, string> = {
+  all: "すべて",
+  income: "収入",
+  expense: "支出",
+};
 
 function HistoryPageContent() {
   const [pageSize, setPageSize] = useQueryPageSize({
@@ -26,7 +33,7 @@ function HistoryPageContent() {
   });
   const [page, setPage] = useBoundedQueryIndex("page");
   const pageStart = page * pageSize;
-  const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense">("all");
+  const [typeFilter, setTypeFilter] = useState<HistoryFilter>("all");
   const pageKey = entryKeys.paginated(pageStart, pageSize);
   const { data, error, isLoading } = useSWR<EntryListResponse>(pageKey, fetcher);
   const entries = data?.entries ?? [];
@@ -38,7 +45,10 @@ function HistoryPageContent() {
     void setPage((prev) => Math.min(prev, maxPageIndex));
   }, [data?.total, pageSize, setPage]);
 
-  const totalPages = useMemo(() => Math.max(1, Math.ceil(Math.max(total, 0) / pageSize)), [pageSize, total]);
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(Math.max(total, 0) / pageSize)),
+    [pageSize, total],
+  );
   const rangeStart = total === 0 ? 0 : Math.min(pageStart + 1, total);
   const rangeEnd = total === 0 ? 0 : Math.min(pageStart + entries.length, total);
   const hasPrev = page > 0;
@@ -47,6 +57,11 @@ function HistoryPageContent() {
     () => entries.filter((entry) => typeFilter === "all" || entry.type === typeFilter),
     [entries, typeFilter],
   );
+  const isFiltered = typeFilter !== "all";
+  const filteredCountLabel = filteredEntries.length.toLocaleString("ja-JP");
+  const footerPrimaryText = isFiltered
+    ? `${FILTER_LABELS[typeFilter]}の記録 ${filteredCountLabel}件を表示中`
+    : undefined;
 
   const handlePageSizeChange = (event: ChangeEvent<HTMLSelectElement>) => {
     const nextSize = Number(event.target.value);
@@ -127,7 +142,8 @@ function HistoryPageContent() {
           totalPages={totalPages}
           hasPrev={hasPrev}
           hasNext={hasNext}
-          showRangeSummary
+          primaryText={footerPrimaryText}
+          showRangeSummary={!isFiltered}
           showPageInfo
           onPrev={() => {
             void setPage((p) => Math.max(p - 1, 0));
