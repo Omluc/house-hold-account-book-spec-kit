@@ -119,7 +119,7 @@ function HistoryPageContent() {
           ))}
         </ul>
         <PaginationFooter
-          variant="dense"
+          variant="card"
           start={rangeStart}
           end={rangeEnd}
           total={total}
@@ -127,6 +127,7 @@ function HistoryPageContent() {
           totalPages={totalPages}
           hasPrev={hasPrev}
           hasNext={hasNext}
+          showRangeSummary
           showPageInfo
           onPrev={() => {
             void setPage((p) => Math.max(p - 1, 0));
