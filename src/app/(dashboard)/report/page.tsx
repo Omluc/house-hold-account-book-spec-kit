@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefObject } from "react";
 import { useMemo, useRef } from "react";
 import {
   CartesianGrid,
@@ -35,7 +36,9 @@ export default function ReportPage() {
   const monthly = data?.monthly ?? [];
   const isClient = useIsClient();
   const chartRef = useRef<HTMLDivElement>(null);
-  const { width: observedWidth } = useResizeObserver<HTMLDivElement>({ ref: chartRef });
+  const { width: observedWidth } = useResizeObserver<HTMLDivElement>({
+    ref: chartRef as unknown as RefObject<HTMLDivElement>,
+  });
   const chartHeight = 340;
   const hasData = isClient && monthly.length > 0;
   const chartWidth = hasData && observedWidth ? observedWidth : 0;
