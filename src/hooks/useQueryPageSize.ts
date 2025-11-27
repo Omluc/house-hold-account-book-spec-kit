@@ -1,7 +1,7 @@
 import { createParser, parseAsInteger, useQueryState } from "nuqs";
 import { useMemo } from "react";
 
-export type UseQueryPageSizeArgs = {
+type UseQueryPageSizeArgs = {
   key: string;
   options: readonly number[];
   defaultValue: number;

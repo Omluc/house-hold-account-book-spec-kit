@@ -2,9 +2,9 @@ import type { EntryType } from "@/app/(dashboard)/_types/entry";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/utils/cn";
 
-export type EntryTypeBadgeSize = "sm" | "md";
+type EntryTypeBadgeSize = "sm" | "md";
 
-export type EntryTypeBadgeProps = {
+type EntryTypeBadgeProps = {
   type: EntryType;
   size?: EntryTypeBadgeSize;
   className?: string;

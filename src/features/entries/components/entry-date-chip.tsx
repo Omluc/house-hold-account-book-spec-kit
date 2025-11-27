@@ -1,9 +1,9 @@
 import { DateText } from "@/components/typography";
 import { cn } from "@/utils/cn";
 
-export type EntryDateChipSize = "sm" | "xs";
+type EntryDateChipSize = "sm" | "xs";
 
-export type EntryDateChipProps = {
+type EntryDateChipProps = {
   date: string;
   size?: EntryDateChipSize;
   prefixLabel?: string;

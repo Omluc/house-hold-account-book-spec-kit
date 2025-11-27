@@ -1,9 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/utils/cn";
 
-export type EntryMemoTextVariant = "text" | "pill";
+type EntryMemoTextVariant = "text" | "pill";
 
-export type EntryMemoTextProps = {
+type EntryMemoTextProps = {
   memo?: string | null;
   variant?: EntryMemoTextVariant;
   className?: string;

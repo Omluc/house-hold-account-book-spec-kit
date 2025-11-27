@@ -8,7 +8,7 @@ const fallbackBaseClasses =
 
 const defaultFallback = <div className={fallbackBaseClasses}>URLクエリ情報を読み込み中です…</div>;
 
-export type QueryStateBoundaryProps = {
+type QueryStateBoundaryProps = {
   children: ReactNode;
   fallback?: ReactNode;
 };

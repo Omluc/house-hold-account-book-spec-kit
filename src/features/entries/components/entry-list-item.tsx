@@ -9,7 +9,7 @@ import { cn } from "@/utils/cn";
 import { EntryDateChip } from "./entry-date-chip";
 import { EntryMemoText } from "./entry-memo-text";
 
-export type EntryListItemProps = {
+type EntryListItemProps = {
   entry: Entry;
   href: string;
   className?: string;
@@ -43,10 +43,7 @@ export function EntryListItem({ entry, href, className }: EntryListItemProps) {
 
   return (
     <li className={cn(ITEM_BASE_CLASS, className)}>
-      <div
-        className={cn(OVERLAY_BASE_CLASS, presentation.gradient)}
-        aria-hidden
-      />
+      <div className={cn(OVERLAY_BASE_CLASS, presentation.gradient)} aria-hidden />
       <Link href={href} className={LINK_CLASS}>
         <div className="flex items-center gap-4">
           <EntryTypeBadge type={entry.type} size="sm" />

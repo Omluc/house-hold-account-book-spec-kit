@@ -24,7 +24,7 @@ export type EntryInputParsed = z.infer<typeof entrySchema>;
 
 const limitSchema = z.union([z.literal("all"), z.coerce.number().int().min(1).max(100)]).optional();
 
-export const paginationSchema = z.object({
+const paginationSchema = z.object({
   limit: limitSchema,
   offset: z.coerce.number().int().min(0).default(0),
 });

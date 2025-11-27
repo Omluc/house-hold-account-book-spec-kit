@@ -39,9 +39,9 @@ const variantStyles = {
   },
 } as const;
 
-export type SegmentedTone = "neutral" | "income" | "expense";
+type SegmentedTone = "neutral" | "income" | "expense";
 
-export type SegmentedOption<Value extends string> = {
+type SegmentedOption<Value extends string> = {
   value: Value;
   label: string;
   tone?: SegmentedTone;
@@ -52,9 +52,9 @@ type GroupProps = Pick<
   "aria-label" | "aria-labelledby" | "id"
 >;
 
-export type SegmentedControlVariant = "surface" | "pill";
+type SegmentedControlVariant = "surface" | "pill";
 
-export type SegmentedControlProps<Value extends string> = GroupProps & {
+type SegmentedControlProps<Value extends string> = GroupProps & {
   options: SegmentedOption<Value>[];
   value: Value;
   onChange: (value: Value) => void;

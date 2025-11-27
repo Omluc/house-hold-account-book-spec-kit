@@ -1,13 +1,12 @@
 import { useMemo } from "react";
 import { useBoundedQueryIndex } from "@/hooks/useBoundedQueryIndex";
 
-export type UseQueryPaginationArgs = {
+type UseQueryPaginationArgs = {
   key: string;
   pageSize: number;
   totalItems: number;
 };
-
-export type UseQueryPaginationResult = {
+type UseQueryPaginationResult = {
   page: number;
   setPage: ReturnType<typeof useBoundedQueryIndex>[1];
   start: number;
