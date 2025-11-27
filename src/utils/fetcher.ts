@@ -48,11 +48,3 @@ export const api = ky.create({
 export async function fetcher<T>(url: string): Promise<T> {
   return api.get(url).json<T>();
 }
-
-export async function postJson<TReq extends object, TRes>(url: string, body: TReq): Promise<TRes> {
-  return api.post(url, { json: body }).json<TRes>();
-}
-
-export async function del(url: string): Promise<void> {
-  await api.delete(url);
-}

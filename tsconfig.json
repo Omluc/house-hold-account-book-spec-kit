@@ -23,7 +23,6 @@
       "@/*": ["./src/*"],
       "@lib/*": ["./src/lib/*"],
       "@utils/*": ["./src/utils/*"],
-      "@types/*": ["./src/types/*"],
       "@db/*": ["./db/*"],
       "@features/*": ["./src/features/*"]
     }

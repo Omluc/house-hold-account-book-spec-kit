@@ -22,7 +22,6 @@ export default defineConfig({
       "@": resolvePath("src"),
       "@lib": resolvePath("src/lib"),
       "@utils": resolvePath("src/utils"),
-      "@types": resolvePath("src/types"),
       "@db": resolvePath("db"),
       "@features": resolvePath("src/features"),
     },
