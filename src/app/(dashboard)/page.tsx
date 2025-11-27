@@ -25,7 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatCard } from "@/features/dashboard/components/stat-card";
 import { EntryListItem } from "@/features/entries/components";
-import { EmptyState, InlineAlert, PaginationFooter, Skeleton } from "@/features/shared/components";
+import { EmptyState, InlineAlert, PaginationFooter } from "@/features/shared/components";
 import { SectionCard } from "@/features/shared/components/section-card";
 import { useQueryPagination } from "@/hooks/useQueryPagination";
 import { cn } from "@/utils/cn";
@@ -168,11 +168,7 @@ function DashboardPageContent() {
       <>
         <ul className="space-y-2">
           {paginatedEntries.map((entry) => (
-            <EntryListItem
-              key={entry.id}
-              entry={entry}
-              href={`/history/${entry.id}`}
-            />
+            <EntryListItem key={entry.id} entry={entry} href={`/history/${entry.id}`} />
           ))}
         </ul>
         {totalRecentPages > 1 ? (
@@ -351,7 +347,6 @@ function DashboardPageContent() {
       >
         {recentContent}
       </SectionCard>
-
     </PageShell>
   );
 }
@@ -369,7 +364,6 @@ function DashboardPageSkeleton() {
           </div>
         ))}
       </section>
-
     </PageShell>
   );
 }
