@@ -1,6 +1,6 @@
 import { entries } from "@db/schema";
 import { format, formatISO, parseISO } from "date-fns";
-import { count, desc, eq, sql, sum } from "drizzle-orm";
+import { asc, count, desc, eq, sql, sum } from "drizzle-orm";
 import type { Entry, EntryInput } from "@/app/(dashboard)/_types/entry";
 import { db } from "@/lib/db";
 
@@ -19,7 +19,10 @@ const map = (row: typeof entries.$inferSelect): Entry => ({
 type ListArgs = { limit?: number; offset?: number };
 
 export async function listEntries({ limit, offset }: ListArgs = {}): Promise<Entry[]> {
-  const baseQuery = db.select().from(entries).orderBy(desc(entries.date), desc(entries.createdAt));
+  const baseQuery = db
+    .select()
+    .from(entries)
+    .orderBy(desc(entries.date), desc(entries.createdAt), asc(entries.memo));
   const limitedQuery = typeof limit === "number" ? baseQuery.limit(limit) : baseQuery;
   const finalQuery =
     typeof offset === "number" && offset > 0 ? limitedQuery.offset(offset) : limitedQuery;
