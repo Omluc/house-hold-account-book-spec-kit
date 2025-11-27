@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_JP, Space_Grotesk } from "next/font/google";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { AppProviders } from "@/app/providers";
 import { GlobalHeader } from "@/components/global-header";
 
 const geistSans = Geist({
@@ -27,8 +29,8 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "家計簿アプリ | 家計ダッシュボード",
-  description: "収支をすばやく記録・可視化する家計簿アプリ",
+  title: "カケイボ | 家計ダッシュボード",
+  description: "収支をすばやく記録・可視化するカケイボ",
 };
 
 export default function RootLayout({
@@ -41,9 +43,13 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${notoSansJp.variable} ${spaceGrotesk.variable} antialiased`}
       >
-        <GlobalHeader />
-        {children}
-        <Toaster richColors position="bottom-left" closeButton />
+        <NuqsAdapter>
+          <AppProviders>
+            <GlobalHeader />
+            {children}
+            <Toaster richColors position="bottom-left" closeButton />
+          </AppProviders>
+        </NuqsAdapter>
       </body>
     </html>
   );
