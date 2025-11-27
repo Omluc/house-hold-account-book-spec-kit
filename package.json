@@ -12,6 +12,8 @@
     "lint:eslint": "eslint",
     "format": "biome format --write .",
     "format:check": "biome format .",
+    "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
+    "db:migrate": "drizzle-kit push --config=drizzle.config.ts",
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:e2e": "playwright test"
