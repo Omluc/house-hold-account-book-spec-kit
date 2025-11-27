@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 
-export type PaginationFooterVariant = "dense" | "card";
+type PaginationFooterVariant = "dense" | "card";
 
-export type PaginationFooterProps = {
+type PaginationFooterProps = {
   start: number;
   end: number;
   total: number;
@@ -14,8 +14,10 @@ export type PaginationFooterProps = {
   hasNext: boolean;
   onPrev: () => void;
   onNext: () => void;
+  primaryText?: ReactNode;
   secondaryText?: ReactNode;
   showPageInfo?: boolean;
+  showRangeSummary?: boolean;
   className?: string;
   variant?: PaginationFooterVariant;
 };
@@ -45,14 +47,22 @@ export function PaginationFooter({
   hasNext,
   onPrev,
   onNext,
+  primaryText,
   secondaryText,
   showPageInfo = false,
+  showRangeSummary = false,
   className,
   variant = "dense",
 }: PaginationFooterProps) {
   const baseClassName = variantBaseClass[variant];
-  const _primaryClassName = primaryLabelClass[variant];
+  const primaryClassName = primaryLabelClass[variant];
   const secondaryClassName = secondaryLabelClass[variant];
+  const formatNumber = (value: number) => Math.max(0, value).toLocaleString("ja-JP");
+  const totalLabel = total > 0 ? `（全${formatNumber(total)}件）` : "";
+  const defaultPrimaryText = showRangeSummary
+    ? `${formatNumber(start)}〜${formatNumber(end)}件を表示中${totalLabel}`
+    : undefined;
+  const resolvedPrimaryText = primaryText ?? defaultPrimaryText;
 
   const handlePrev = () => {
     if (!hasPrev) return;
@@ -67,6 +77,9 @@ export function PaginationFooter({
   return (
     <div className={cn(baseClassName, className)}>
       <div className="flex flex-col gap-0.5 text-left">
+        {resolvedPrimaryText ? (
+          <span className={primaryClassName}>{resolvedPrimaryText}</span>
+        ) : null}
         {showPageInfo ? (
           <span className={secondaryClassName}>
             ページ {Math.min(page + 1, totalPages)} / {totalPages}
