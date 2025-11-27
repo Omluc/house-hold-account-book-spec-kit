@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useIsomorphicLayoutEffect } from "usehooks-ts";
+import { FullScreenMessage } from "@/components/full-screen-message";
 
 type GlobalErrorProps = {
   error: Error & { digest?: string };
@@ -14,15 +15,17 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 text-zinc-900">
-      <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-sm">
-        <div className="space-y-1">
-          <p className="text-sm font-medium uppercase tracking-wide text-rose-500">Error</p>
-          <h1 className="text-xl font-semibold">予期しないエラーが発生しました</h1>
-          <p className="text-sm text-zinc-600">時間をおいて再度お試しください。</p>
-          {error.digest && <p className="text-xs text-zinc-400">Reference: {error.digest}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <FullScreenMessage
+      tone="error"
+      align="left"
+      title="予期しないエラーが発生しました"
+      titleClassName="text-xl font-semibold"
+      description="時間をおいて再度お試しください。"
+      metadata={
+        error.digest ? <p className="text-xs text-zinc-400">Reference: {error.digest}</p> : null
+      }
+      actions={
+        <>
           <button
             type="button"
             onClick={reset}
@@ -36,8 +39,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           >
             ダッシュボードへ戻る
           </Link>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

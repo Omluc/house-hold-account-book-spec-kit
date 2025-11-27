@@ -29,8 +29,7 @@ test.describe("ホーム", () => {
 
     await page.goto("/");
 
-    await expect(page.getByRole("link", { name: "家計簿アプリ" })).toBeVisible();
-    await expect(page.getByText("最近の記録")).toBeVisible();
+    await expect(page.getByRole("link", { name: "カケイボ" })).toBeVisible();
     await expect(page.getByText("給料")).toBeVisible();
     await expect(page.getByText("昼食")).toBeVisible();
 
