@@ -21,7 +21,8 @@ type ListArgs = { limit?: number; offset?: number };
 export async function listEntries({ limit, offset }: ListArgs = {}): Promise<Entry[]> {
   const baseQuery = db.select().from(entries).orderBy(desc(entries.date), desc(entries.createdAt));
   const limitedQuery = typeof limit === "number" ? baseQuery.limit(limit) : baseQuery;
-  const finalQuery = typeof offset === "number" && offset > 0 ? limitedQuery.offset(offset) : limitedQuery;
+  const finalQuery =
+    typeof offset === "number" && offset > 0 ? limitedQuery.offset(offset) : limitedQuery;
 
   const rows = await finalQuery;
   return rows.map(map);
