@@ -43,3 +43,21 @@ DB_CONNECTION_TIMEOUT_MS=5000
 ```
 
 `src/lib/env.ts` でURL形式を検証しています。
+
+## Dockerサービス（Postgres / pgAdmin）
+
+```bash
+docker compose up -d db pgadmin
+```
+
+- Postgres: `postgres://app:app@localhost:5433/hhbook`
+- pgAdmin: <http://localhost:5050>（初期ユーザー `admin@example.com` / パスワード `admin`）
+
+pgAdminでDBを閲覧する場合は、`Servers > Create > Server` から以下の値で登録します:
+
+- General → Name: 任意（例: `local-hhbook`）
+- Connection → Host name/address: `db`
+- Connection → Port: `5432`
+- Username/Password: `app` / `app`
+
+認証情報を変更したい場合は、リポジトリのルートに `.env` を作成し `PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD` を定義してください（`docker compose up -d` 時に自動で読み込まれます）。

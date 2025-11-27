@@ -22,7 +22,9 @@ test-results/
 /build
 
 # database (docker volume)
+# docker compose (db / pgAdmin volumes)
 /.data/postgres/data/
+/.data/pgadmin/
 
 # misc
 .DS_Store
@@ -46,3 +48,4 @@ next-env.d.ts
 
 # local database volumes
 /.data/postgres/
+/.data/pgadmin/
