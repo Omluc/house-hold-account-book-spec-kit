@@ -3,8 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { cn } from "@/utils/cn";
 
 type SectionCardProps = {
-  title?: string;
-  description?: string;
+  title?: ReactNode;
+  description?: ReactNode;
   headerAccessory?: ReactNode;
   children: ReactNode;
   titleClassName?: string;
@@ -21,9 +21,12 @@ export function SectionCard({
   contentClassName,
   headerClassName,
 }: SectionCardProps) {
-  const hasHeaderText = Boolean(title || description);
+  const hasDescription = description !== null && description !== undefined;
+  const hasHeaderText = Boolean(title || hasDescription);
   const hasAccessory = Boolean(headerAccessory);
   const showHeader = hasHeaderText || hasAccessory;
+  const isSimpleDescription =
+    typeof description === "string" || typeof description === "number";
 
   return (
     <Card>
@@ -38,7 +41,13 @@ export function SectionCard({
           {hasHeaderText ? (
             <div>
               {title ? <CardTitle className={titleClassName}>{title}</CardTitle> : null}
-              {description ? <CardDescription>{description}</CardDescription> : null}
+              {hasDescription ? (
+                isSimpleDescription ? (
+                  <CardDescription>{description}</CardDescription>
+                ) : (
+                  <div className="text-sm text-slate-500">{description}</div>
+                )
+              ) : null}
             </div>
           ) : null}
           {hasAccessory ? <div className="flex items-center gap-2">{headerAccessory}</div> : null}
