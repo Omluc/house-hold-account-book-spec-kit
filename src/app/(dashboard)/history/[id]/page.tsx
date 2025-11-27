@@ -82,18 +82,13 @@ export default function EntryDetailPage() {
 
   const id = params?.id;
   const hasValidId = typeof id === "string" && id.length > 0;
-  const { data: entry, error, isLoading } = useSWR<Entry>(
-    hasValidId ? entryKeys.detail(id) : null,
-    fetcher,
-  );
+  const {
+    data: entry,
+    error,
+    isLoading,
+  } = useSWR<Entry>(hasValidId ? entryKeys.detail(id) : null, fetcher);
 
-  const renderHeader = (type?: Entry["type"]) => (
-    <AppHeader
-      title="記録の詳細"
-      titleClassName="text-2xl"
-      actions={type ? <EntryTypeBadge type={type} /> : undefined}
-    />
-  );
+  const renderHeader = () => <AppHeader title="記録の詳細" titleClassName="text-2xl" />;
 
   const handleDelete = async () => {
     if (!hasValidId || !id) return;
@@ -162,21 +157,13 @@ export default function EntryDetailPage() {
     label: string;
     content: ReactNode;
     wrapperClassName?: string;
+    colSpan?: "full";
   }> = [
-    {
-      label: "金額",
-      content: <AmountText value={entry.amount} size="lg" className="sm:text-2xl" />,
-      wrapperClassName: "sm:text-right",
-    },
-    {
-      label: "日付",
-      content: <DateText value={entry.date} tone="default" />,
-      wrapperClassName: "text-sm",
-    },
     {
       label: "メモ",
       content: entry.memo || "—",
       wrapperClassName: "whitespace-pre-wrap break-words text-sm text-slate-800",
+      colSpan: "full",
     },
     {
       label: "作成日時",
@@ -192,23 +179,44 @@ export default function EntryDetailPage() {
 
   return (
     <PageShell maxWidthClassName="max-w-4xl">
-      {renderHeader(entry.type)}
+      {renderHeader()}
       <SectionCard
         title="記録情報"
         description="金額やメモなどの詳細"
         headerAccessory={<EntryActionsMenu onDelete={handleDelete} />}
-        contentClassName="space-y-5"
+        contentClassName="space-y-6"
       >
-        <dl className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white/80 text-sm text-slate-700">
+        <div className="rounded-2xl border border-slate-100 bg-white/90 p-5 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <EntryTypeBadge type={entry.type} size="sm" />
+                <span>金額</span>
+              </div>
+              <AmountText value={entry.amount} size="xl" className="sm:text-4xl" />
+            </div>
+            <div className="flex flex-col gap-1 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                日付
+              </span>
+              <DateText value={entry.date} tone="default" />
+            </div>
+          </div>
+        </div>
+
+        <dl className="grid gap-4 text-sm text-slate-700 sm:grid-cols-2">
           {detailItems.map((item) => (
             <div
               key={item.label}
-              className="grid gap-1 px-4 py-4 sm:grid-cols-[120px_1fr] sm:items-center sm:gap-6"
+              className={cn(
+                "rounded-2xl border border-slate-100 bg-white/80 p-4",
+                item.colSpan === "full" && "sm:col-span-2",
+              )}
             >
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {item.label}
               </dt>
-              <dd className={cn("text-base text-slate-900", item.wrapperClassName)}>
+              <dd className={cn("mt-2 text-base text-slate-900", item.wrapperClassName)}>
                 {item.content}
               </dd>
             </div>
