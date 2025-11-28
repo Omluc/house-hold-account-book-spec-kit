@@ -8,7 +8,7 @@ import {
   type SeedEntriesOptions,
 } from "./utils";
 
-const DEFAULT_ROWS = 2_000_000;
+const DEFAULT_ROWS = 500_000;
 const DEFAULT_DAY_SPAN = 365 * 3;
 const DEFAULT_HOT_MEMO = "激重検索ワード";
 const DEFAULT_HOT_RATIO = 0.6;
