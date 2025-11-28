@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: hhbook
     ports:
-      - "5433:5432" # host:container
+      - "5432:5432" # host:container
     volumes:
       - ./.data/postgres/data:/var/lib/postgresql/data
     healthcheck:
