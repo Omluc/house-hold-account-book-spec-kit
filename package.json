@@ -16,7 +16,9 @@
     "db:migrate": "drizzle-kit push --config=drizzle.config.ts",
     "test": "vitest",
     "test:watch": "vitest --watch",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "lessons:seed-heavy": "tsx lessons/seed-heavy.ts",
+    "lessons:explain-search": "tsx lessons/explain-search.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -26,6 +28,7 @@
     "@radix-ui/react-slot": "^1.2.4",
     "class-variance-authority": "^0.7.1",
     "date-fns": "^4.1.0",
+    "dotenv": "^17.2.3",
     "drizzle-kit": "^0.31.7",
     "drizzle-orm": "^0.44.7",
     "ky": "^1.14.0",

@@ -1,6 +1,13 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
+import { config as loadEnv } from "dotenv";
+
+loadEnv({ path: path.resolve(__dirname, "../.env") });
+loadEnv({ path: path.resolve(__dirname, "../.env.local") });
+import { drizzle } from "drizzle-orm/node-postgres";
+import { sql } from "drizzle-orm";
+import { Pool, type QueryResult } from "pg";
 
 const COMPOSE_CMD = process.env.COMPOSE_CMD ?? "docker compose";
 const COMPOSE_PARTS = COMPOSE_CMD.split(/\s+/).filter(Boolean);
@@ -14,7 +21,15 @@ const mergeProcessEnv = (env?: Partial<NodeJS.ProcessEnv>): NodeJS.ProcessEnv =>
 });
 
 export const ROOT_DIR = path.resolve(__dirname, "..");
-export const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://app:app@localhost:5433/hhbook";
+const resolveDatabaseUrl = () => {
+  const value = process.env.DATABASE_URL;
+  if (!value || value.trim().length === 0) {
+    throw new Error("DATABASE_URL が設定されていません。 .env または環境変数を確認してください。");
+  }
+  return value;
+};
+
+export const DATABASE_URL = resolveDatabaseUrl();
 
 type DbCredentials = {
   user: string;
@@ -98,29 +113,20 @@ export async function runNpm(args: string[], env?: Partial<NodeJS.ProcessEnv>) {
   await runCommand("npm", args, { cwd: ROOT_DIR, env: env ? mergeProcessEnv(env) : undefined });
 }
 
-export async function runPsql(sql: string) {
-  await runDbCommand(
-    [
-      "psql",
-      "-h",
-      INTERNAL_DB_HOST,
-      "-p",
-      String(INTERNAL_DB_PORT),
-      "-U",
-      dbCredentials.user,
-      "-d",
-      dbCredentials.database,
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-c",
-      sql,
-    ],
-    {
-      env: mergeProcessEnv({
-        PGPASSWORD: dbCredentials.password,
-      }),
-    },
-  );
+let sharedPool: Pool | null = null;
+let drizzleDb: ReturnType<typeof drizzle> | null = null;
+
+const getDrizzleDb = () => {
+  if (!sharedPool) {
+    sharedPool = new Pool({ connectionString: DATABASE_URL });
+    drizzleDb = drizzle(sharedPool);
+  }
+  return drizzleDb!;
+};
+
+export async function runSql(query: string): Promise<QueryResult> {
+  const db = getDrizzleDb();
+  return db.execute(sql.raw(query));
 }
 
 export async function waitForDb(retries = 60, intervalMs = 1000) {
@@ -152,7 +158,7 @@ export async function waitForDb(retries = 60, intervalMs = 1000) {
       }
     })();
     if (ready) {
-      await runPsql("SELECT 1");
+      await runSql("SELECT 1");
       if (attempt > 1) {
         log(`DB接続に成功しました (試行${attempt}回目)`);
       }
@@ -179,28 +185,91 @@ export async function stopDb() {
 
 export async function ensurePgcrypto() {
   log("pgcrypto拡張を有効化します...");
-  await runPsql('CREATE EXTENSION IF NOT EXISTS "pgcrypto";');
+  await runSql('CREATE EXTENSION IF NOT EXISTS "pgcrypto";');
 }
 
-export async function seedEntries(rows: number) {
-  log(`entriesテーブルに${rows}件のダミーデータを投入します...`);
+const MEMO_CANDIDATES = [
+  "昼食",
+  "外食",
+  "電車代",
+  "給料",
+  "ランチミーティング",
+  "スーパー",
+  "カフェ",
+  "会議費",
+  "ボーナス",
+  "メモなし",
+];
+
+export const sanitizeSqlLiteral = (value: string) => value.replace(/'/g, "''");
+
+export type SeedEntriesOptions = {
+  daySpan?: number;
+  memoHotspot?: {
+    value: string;
+    ratio?: number;
+    sequential?: boolean;
+  };
+};
+
+export async function seedEntries(rows: number, options: SeedEntriesOptions = {}) {
+  if (!Number.isFinite(rows) || rows <= 0) {
+    throw new Error(`件数が不正です: ${rows}`);
+  }
+  const memoArray = MEMO_CANDIDATES.map((label) => `'${label}'`).join(", ");
+  const daySpanRaw = options.daySpan;
+  const daySpan = Number.isFinite(daySpanRaw) && (daySpanRaw ?? 0) > 0 ? Math.trunc(daySpanRaw!) : 365;
+  const memoHotspot = (() => {
+    const rawValue = options.memoHotspot?.value?.trim();
+    if (!rawValue) return null;
+    const ratioRaw = options.memoHotspot?.ratio ?? 0.5;
+    const ratio = Math.min(Math.max(ratioRaw, 0), 1);
+    return {
+      value: sanitizeSqlLiteral(rawValue),
+      ratio,
+      sequential: options.memoHotspot?.sequential ?? true,
+    };
+  })();
+  const sequentialLabel = memoHotspot?.sequential ? "連番" : "固定";
+  const memoValueExpression = memoHotspot
+    ? memoHotspot.sequential
+      ? `concat('${memoHotspot.value}-', lpad(g::text, 7, '0'))`
+      : `'${memoHotspot.value}'`
+    : undefined;
+  const memoExpression = memoHotspot
+    ? `CASE
+         WHEN random() < ${memoHotspot.ratio} THEN ${memoValueExpression}
+         WHEN random() < 0.35 THEN NULL
+         ELSE (ARRAY[${memoArray}])[floor(random() * ${MEMO_CANDIDATES.length})::int + 1]
+       END`
+    : `CASE
+         WHEN random() < 0.35 THEN NULL
+         ELSE (ARRAY[${memoArray}])[floor(random() * ${MEMO_CANDIDATES.length})::int + 1]
+       END`;
+  log(
+    `entriesテーブルに${rows.toLocaleString("ja-JP")}件のダミーデータを投入します... (日付スパン: ${daySpan}日` +
+      (memoHotspot
+        ? `, 集中メモ: "${memoHotspot.value}"(${Math.round(memoHotspot.ratio * 100)}% / ${sequentialLabel})`
+        : "") +
+      ")",
+  );
   const sql = `TRUNCATE entries;
 INSERT INTO entries (id, date, type, amount, memo, created_at, updated_at)
 SELECT gen_random_uuid(),
-       (current_date - ((g % 365)::int))::date,
+       (current_date - ((g % ${daySpan})::int))::date,
        CASE WHEN random() < 0.5 THEN 'income' ELSE 'expense' END,
        (floor(random() * 9900) + 100)::int,
-       NULL,
-       now() - ((g % 365)::int || ' days')::interval,
-       now() - ((g % 365)::int || ' days')::interval
+       ${memoExpression},
+       now() - ((g % ${daySpan})::int || ' days')::interval,
+       now() - ((g % ${daySpan})::int || ' days')::interval
 FROM generate_series(1, ${rows}) AS g;`;
-  await runPsql(sql);
+  await runSql(sql);
   log("ダミーデータ投入が完了しました。");
 }
 
 export async function dropHistoryIndex() {
   log("entries_date_created_at_idxインデックスを削除します...");
-  await runPsql("DROP INDEX IF EXISTS entries_date_created_at_idx;");
+  await runSql("DROP INDEX IF EXISTS entries_date_created_at_idx;");
 }
 
 export async function runMigrations() {
@@ -210,9 +279,55 @@ export async function runMigrations() {
 
 export async function explainHistoryQuery() {
   log("EXPLAIN (ANALYZE, BUFFERS) を実行します...");
-  await runPsql(
+  const result = await runSql(
     "EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM entries ORDER BY date DESC, created_at DESC LIMIT 50;",
   );
+  for (const row of result.rows ?? []) {
+    const plan =
+      (row as Record<string, unknown>)["QUERY PLAN"] ??
+      (row as Record<string, unknown>)["?column?"] ??
+      JSON.stringify(row);
+    console.log(plan);
+  }
+}
+
+export type ExplainEntriesQueryOptions = {
+  limit?: number;
+  offset?: number;
+  memo?: string;
+};
+
+const coercePositiveInt = (value: number | undefined, fallback: number, min = 0) => {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  const normalized = Math.trunc(value);
+  return normalized < min ? min : normalized;
+};
+
+export async function explainEntriesQuery(options: ExplainEntriesQueryOptions = {}) {
+  const limit = Math.max(1, coercePositiveInt(options.limit, 50, 1));
+  const offset = coercePositiveInt(options.offset, 0, 0);
+  const memo = options.memo?.trim();
+  const memoCondition = memo
+    ? `WHERE memo ILIKE '%${sanitizeSqlLiteral(memo)}%'`
+    : "";
+  const explainSql = `EXPLAIN (ANALYZE, BUFFERS)
+SELECT *
+FROM entries
+${memoCondition}
+ORDER BY date DESC, created_at DESC, memo ASC
+LIMIT ${limit}
+OFFSET ${offset};`;
+  log(
+    `EXPLAINクエリを実行します... (limit=${limit}, offset=${offset}, memo=${memo ?? "なし"})`,
+  );
+  const result = await runSql(explainSql);
+  for (const row of result.rows ?? []) {
+    const plan =
+      (row as Record<string, unknown>)["QUERY PLAN"] ??
+      (row as Record<string, unknown>)["?column?"] ??
+      JSON.stringify(row);
+    console.log(plan);
+  }
 }
 
 export async function handleScript(fn: () => Promise<void>) {
