@@ -233,7 +233,7 @@ export async function seedEntries(rows: number, options: SeedEntriesOptions = {}
   const sequentialLabel = memoHotspot?.sequential ? "連番" : "固定";
   const memoValueExpression = memoHotspot
     ? memoHotspot.sequential
-      ? `concat('${memoHotspot.value}-', lpad(g::text, 7, '0'))`
+      ? `concat('${memoHotspot.value}-', lpad(series.memo_seq::text, 7, '0'))`
       : `'${memoHotspot.value}'`
     : undefined;
   const memoExpression = memoHotspot
@@ -254,15 +254,21 @@ export async function seedEntries(rows: number, options: SeedEntriesOptions = {}
       ")",
   );
   const sql = `TRUNCATE entries;
+WITH series AS (
+  SELECT g,
+         (g % ${daySpan})::int AS day_offset,
+         row_number() OVER (ORDER BY random()) AS memo_seq
+  FROM generate_series(1, ${rows}) AS g
+)
 INSERT INTO entries (id, date, type, amount, memo, created_at, updated_at)
 SELECT gen_random_uuid(),
-       (current_date - ((g % ${daySpan})::int))::date,
+       (current_date - series.day_offset)::date,
        CASE WHEN random() < 0.5 THEN 'income' ELSE 'expense' END,
        (floor(random() * 9900) + 100)::int,
        ${memoExpression},
-       now() - ((g % ${daySpan})::int || ' days')::interval,
-       now() - ((g % ${daySpan})::int || ' days')::interval
-FROM generate_series(1, ${rows}) AS g;`;
+       now() - (series.day_offset || ' days')::interval,
+       now() - (series.day_offset || ' days')::interval
+FROM series;`;
   await runSql(sql);
   log("ダミーデータ投入が完了しました。");
 }
