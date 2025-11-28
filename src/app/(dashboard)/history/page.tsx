@@ -1,6 +1,7 @@
 "use client";
 
-import { type ChangeEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { parseAsString, useQueryState } from "nuqs";
 import useSWR from "swr";
 import { entryKeys } from "@/app/(dashboard)/_actions/entries";
 import type { EntryListResponse } from "@/app/(dashboard)/_types/entry";
@@ -34,16 +35,45 @@ function HistoryPageContent() {
   const [page, setPage] = useBoundedQueryIndex("page");
   const pageStart = page * pageSize;
   const [typeFilter, setTypeFilter] = useState<HistoryFilter>("all");
-  const pageKey = entryKeys.paginated(pageStart, pageSize);
+  const [memoQuery, setMemoQuery] = useQueryState("memo", parseAsString);
+  const [memoInput, setMemoInput] = useState(memoQuery ?? "");
+  useEffect(() => {
+    setMemoInput(memoQuery ?? "");
+  }, [memoQuery]);
+  useEffect(() => {
+    const handler = window.setTimeout(() => {
+      const trimmed = memoInput.trim();
+      const current = memoQuery ?? "";
+      if (trimmed === current) return;
+      void setMemoQuery(trimmed.length > 0 ? trimmed : null);
+    }, 400);
+    return () => window.clearTimeout(handler);
+  }, [memoInput, memoQuery, setMemoQuery]);
+  const normalizedMemoQuery = memoQuery?.trim() ?? "";
+  const pageKey = entryKeys.paginated(
+    pageStart,
+    pageSize,
+    normalizedMemoQuery ? { memo: normalizedMemoQuery } : undefined,
+  );
   const { data, error, isLoading } = useSWR<EntryListResponse>(pageKey, fetcher);
   const entries = data?.entries ?? [];
   const total = data?.total ?? 0;
+  const hasMemoFilter = normalizedMemoQuery.length > 0;
 
   useEffect(() => {
     if (typeof data?.total !== "number") return;
     const maxPageIndex = Math.max(0, Math.ceil(data.total / pageSize) - 1);
     void setPage((prev) => Math.min(prev, maxPageIndex));
   }, [data?.total, pageSize, setPage]);
+
+  const hasHydratedMemoQuery = useRef(false);
+  useEffect(() => {
+    if (!hasHydratedMemoQuery.current) {
+      hasHydratedMemoQuery.current = true;
+      return;
+    }
+    void setPage(0);
+  }, [normalizedMemoQuery, setPage]);
 
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil(Math.max(total, 0) / pageSize)),
@@ -70,15 +100,73 @@ function HistoryPageContent() {
     void setPageSize(nextSize);
   };
 
-  let contentClassName: string | undefined;
+  const handleMemoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setMemoInput(event.target.value);
+  };
+  const toolbar = (
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+      <SegmentedControl
+        aria-label="履歴の種別フィルタ"
+        options={[
+          { value: "all", label: "すべて", tone: "neutral" },
+          { value: "income", label: "収入", tone: "income" },
+          { value: "expense", label: "支出", tone: "expense" },
+        ]}
+        value={typeFilter}
+        onChange={(next) => setTypeFilter(next)}
+        variant="pill"
+        showToneIndicator={false}
+      />
+      <div className="flex flex-1 flex-wrap items-center gap-3 text-xs text-slate-600">
+        <label className="flex items-center gap-1 text-xs text-slate-600">
+          <span>表示件数</span>
+          <select
+            value={pageSize}
+            onChange={handlePageSizeChange}
+            className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
+          >
+            {PAGE_SIZE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}件
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-[200px] flex-1 items-center gap-2 text-xs text-slate-600">
+          <span>メモ検索</span>
+          <input
+            type="search"
+            value={memoInput}
+            onChange={handleMemoChange}
+            placeholder="例: 昼食"
+            className="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
+          />
+        </label>
+      </div>
+    </div>
+  );
+
   let content: ReactNode;
 
   if (isLoading) {
-    contentClassName = "space-y-3";
-    content = [1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14 rounded-lg bg-zinc-100" />);
+    content = (
+      <div className="space-y-3">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-14 rounded-lg bg-zinc-100" />
+        ))}
+      </div>
+    );
   } else if (error) {
     content = (
       <InlineAlert variant="error">読み込みに失敗しました。再読み込みしてください。</InlineAlert>
+    );
+  } else if (entries.length === 0 && hasMemoFilter) {
+    content = (
+      <EmptyState
+        variant="plain"
+        title="該当する記録がありません。"
+        description={`"${normalizedMemoQuery}" を含むメモは見つかりませんでした。`}
+      />
     );
   } else if (entries.length === 0) {
     content = (
@@ -95,39 +183,8 @@ function HistoryPageContent() {
       />
     );
   } else {
-    contentClassName = "space-y-4";
     content = (
       <>
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
-          <SegmentedControl
-            aria-label="履歴の種別フィルタ"
-            options={[
-              { value: "all", label: "すべて", tone: "neutral" },
-              { value: "income", label: "収入", tone: "income" },
-              { value: "expense", label: "支出", tone: "expense" },
-            ]}
-            value={typeFilter}
-            onChange={(next) => setTypeFilter(next)}
-            variant="pill"
-            showToneIndicator={false}
-          />
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-            <label className="flex items-center gap-1 text-xs text-slate-600">
-              <span>表示件数</span>
-              <select
-                value={pageSize}
-                onChange={handlePageSizeChange}
-                className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
-              >
-                {PAGE_SIZE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}件
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
         <ul className="space-y-2">
           {filteredEntries.map((entry) => (
             <HistoryEntryRow key={entry.id} entry={entry} />
@@ -159,7 +216,10 @@ function HistoryPageContent() {
   return (
     <PageShell maxWidthClassName="max-w-5xl">
       <AppHeader title="記録一覧" description="フィルタで過去の記録を素早く確認できます。" />
-      <SectionCard contentClassName={contentClassName}>{content}</SectionCard>
+      <SectionCard contentClassName="space-y-4">
+        {toolbar}
+        {content}
+      </SectionCard>
     </PageShell>
   );
 }

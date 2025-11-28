@@ -1,6 +1,6 @@
 import { entries } from "@db/schema";
 import { format, formatISO, parseISO } from "date-fns";
-import { asc, count, desc, eq, sql, sum } from "drizzle-orm";
+import { asc, count, desc, eq, ilike, sql, sum } from "drizzle-orm";
 import type { Entry, EntryInput } from "@/app/(dashboard)/_types/entry";
 import { db } from "@/lib/db";
 
@@ -16,20 +16,41 @@ const map = (row: typeof entries.$inferSelect): Entry => ({
   updatedAt: formatISO(normalizeDate(row.updatedAt)),
 });
 
-type ListArgs = { limit?: number; offset?: number };
+type ListArgs = { limit?: number; offset?: number; memoQuery?: string };
+type CountArgs = { memoQuery?: string };
 
-export async function listEntries({ limit, offset }: ListArgs = {}): Promise<Entry[]> {
-  const baseQuery = db
-    .select()
-    .from(entries)
-    .orderBy(desc(entries.date), desc(entries.createdAt), asc(entries.memo));
-  const limitedQuery = typeof limit === "number" ? baseQuery.limit(limit) : baseQuery;
+const buildMemoFilter = (memoQuery?: string) => {
+  const normalized = memoQuery?.trim();
+  return normalized && normalized.length > 0
+    ? ilike(entries.memo, `%${normalized}%`)
+    : undefined;
+};
+
+export async function listEntries({ limit, offset, memoQuery }: ListArgs = {}): Promise<Entry[]> {
+  const memoFilter = buildMemoFilter(memoQuery);
+  const baseQuery = db.select().from(entries);
+  const filteredQuery = memoFilter ? baseQuery.where(memoFilter) : baseQuery;
+  const orderedQuery = filteredQuery.orderBy(
+    desc(entries.date),
+    desc(entries.createdAt),
+    asc(entries.memo),
+  );
+  const limitedQuery = typeof limit === "number" ? orderedQuery.limit(limit) : orderedQuery;
   const finalQuery =
     typeof offset === "number" && offset > 0 ? limitedQuery.offset(offset) : limitedQuery;
 
   const rows = await finalQuery;
   return rows.map(map);
 }
+
+export async function countEntries({ memoQuery }: CountArgs = {}): Promise<number> {
+  const memoFilter = buildMemoFilter(memoQuery);
+  const baseQuery = db.select({ value: count() }).from(entries);
+  const filteredQuery = memoFilter ? baseQuery.where(memoFilter) : baseQuery;
+  const [row] = await filteredQuery;
+  return Number(row?.value ?? 0);
+}
+
 
 export async function getEntry(id: string): Promise<Entry | null> {
   const rows = await db.select().from(entries).where(eq(entries.id, id)).limit(1);

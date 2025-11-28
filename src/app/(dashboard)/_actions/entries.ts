@@ -7,7 +7,15 @@ import { api, HttpError } from "@/utils/fetcher";
 
 export const entryKeys = {
   list: "/api/entries" as const,
-  paginated: (offset: number, limit: number) => `/api/entries?offset=${offset}&limit=${limit}`,
+  paginated: (offset: number, limit: number, params?: { memo?: string }) => {
+    const searchParams = new URLSearchParams();
+    searchParams.set("offset", String(offset));
+    searchParams.set("limit", String(limit));
+    if (params?.memo) {
+      searchParams.set("memo", params.memo);
+    }
+    return `/api/entries?${searchParams.toString()}`;
+  },
   detail: (id: string) => `/api/entries/${id}`,
 };
 
